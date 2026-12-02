@@ -1,0 +1,13 @@
+meta:
+  product: <slug>
+  artifact: test-results
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+runs: []
+# - id: RUN-001
+#   date: YYYY-MM-DD
+#   commit: <sha>
+#   device: <serial/AVD>
+#   results:
+#     - {tc: TC-001, result: pass}  # pass | fail | blocked | not_run

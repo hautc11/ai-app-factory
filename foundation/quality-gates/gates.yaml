@@ -1,0 +1,42 @@
+# Quality gate checklists — NORMATIVE. Copied into products/<slug>/gates/G<n>.md when a gate is prepared.
+# type: auto   -> checked by `factory.py check` (code = validator check code; must report no errors)
+#       manual -> judged by the agent in self-review, then by the human approver
+version: 1
+common:   # apply to every gate
+  - {id: GX-01, type: auto,   code: STRUCTURE,  text: All required outputs of the covered phases exist and match their schemas}
+  - {id: GX-02, type: auto,   code: IDS,        text: All IDs are valid and unique; all references resolve}
+  - {id: GX-03, type: auto,   code: APPROVAL,   text: No approved artifact changed without an approved CR; no stale upstream gate}
+  - {id: GX-04, type: manual,                    text: Self-review section completed in every covered Markdown output}
+  - {id: GX-05, type: manual,                    text: Open questions affecting this gate are resolved or explicitly deferred}
+gates:
+  G0:
+    - {id: G0-01, type: manual, text: Reference package, version and dedicated test device identified}
+    - {id: G0-02, type: manual, text: Dedicated test accounts / synthetic data defined}
+    - {id: G0-03, type: manual, text: Each static-analysis activity explicitly authorized or denied}
+    - {id: G0-04, type: manual, text: Scope, constraints and approver named}
+  G1:
+    - {id: G1-01, type: auto,   code: BASIS,       text: Every screen, state, feature, flow and rule has a valid basis and support}
+    - {id: G1-02, type: auto,   code: TRACE_SPEC,  text: Every in-scope screen is covered by a feature/flow or explicitly out of scope}
+    - {id: G1-03, type: auto,   code: NO_UNKNOWN,  text: No in-scope spec item has basis "unknown"}
+    - {id: G1-04, type: auto,   code: OFFLINE,     text: Every in-scope feature has an offline strategy; optional services cite a decision}
+    - {id: G1-05, type: manual, text: Spec is behavior-only (no reference brand, copy, colors or layout)}
+    - {id: G1-06, type: manual, text: Evidence redacted; static-analysis evidence only for authorized activities}
+  G2:
+    - {id: G2-01, type: auto,   code: TRACE_DESIGN, text: Every in-scope screen state used by spec has a design-map entry}
+    - {id: G2-02, type: manual, text: Visual independence checklist passes (foundation/standards/independence-standard.md)}
+    - {id: G2-03, type: manual, text: Contrast >= 4.5:1, touch targets >= 48dp, font scaling considered}
+    - {id: G2-04, type: manual, text: tokens.json matches Figma variables}
+  G3:
+    - {id: G3-01, type: auto,   code: TRACE_TASKS, text: Every in-scope F/BR/FL/E/NFR is implemented by >= 1 task}
+    - {id: G3-02, type: auto,   code: TRACE_TESTS, text: Every in-scope F/BR/FL/NFR is verified by >= 1 test case with expected result}
+    - {id: G3-03, type: auto,   code: DEPENDENCIES, text: Every external service dependency cites an architecture decision}
+    - {id: G3-04, type: manual, text: Architecture meets foundation/standards/android-engineering.md}
+  G4:
+    - {id: G4-01, type: auto,   code: TRACE_RESULTS, text: Every test case has a result in the latest run; failures listed}
+    - {id: G4-02, type: auto,   code: TASKS_DONE,    text: Every task is done}
+    - {id: G4-03, type: manual, text: Airplane-mode run of all core flows passes}
+    - {id: G4-04, type: manual, text: Implementation independence checklist passes}
+  G5:
+    - {id: G5-01, type: manual, text: Release build reproducible from a tagged commit}
+    - {id: G5-02, type: manual, text: All third-party licenses listed and compatible}
+    - {id: G5-03, type: manual, text: Store listing uses the new identity only}

@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/common.schema.json",
+  "title": "Common definitions",
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "ev_id": {
+      "type": "string",
+      "pattern": "^EV-\\d{3,}$"
+    },
+    "s_id": {
+      "type": "string",
+      "pattern": "^S-\\d{3,}$"
+    },
+    "st_id": {
+      "type": "string",
+      "pattern": "^ST-\\d{3,}$"
+    },
+    "f_id": {
+      "type": "string",
+      "pattern": "^F-\\d{3,}$"
+    },
+    "fl_id": {
+      "type": "string",
+      "pattern": "^FL-\\d{3,}$"
+    },
+    "br_id": {
+      "type": "string",
+      "pattern": "^BR-\\d{3,}$"
+    },
+    "e_id": {
+      "type": "string",
+      "pattern": "^E-\\d{3,}$"
+    },
+    "nfr_id": {
+      "type": "string",
+      "pattern": "^NFR-\\d{3,}$"
+    },
+    "t_id": {
+      "type": "string",
+      "pattern": "^T-\\d{3,}$"
+    },
+    "tc_id": {
+      "type": "string",
+      "pattern": "^TC-\\d{3,}$"
+    },
+    "dec_id": {
+      "type": "string",
+      "pattern": "^DEC-\\d{3,}$"
+    },
+    "q_id": {
+      "type": "string",
+      "pattern": "^Q-\\d{3,}$"
+    },
+    "cr_id": {
+      "type": "string",
+      "pattern": "^CR-\\d{3,}$"
+    },
+    "phase_id": {
+      "type": "string",
+      "pattern": "^P[0-7]$"
+    },
+    "gate_id": {
+      "type": "string",
+      "pattern": "^G[0-5]$"
+    },
+    "spec_ref": {
+      "type": "string",
+      "pattern": "^(F|FL|BR|E|NFR)-\\d{3,}$"
+    },
+    "any_ref": {
+      "type": "string",
+      "pattern": "^(EV|S|ST|F|FL|BR|E|NFR|T|TC|DEC|Q|CR)-\\d{3,}$"
+    },
+    "basis": {
+      "enum": [
+        "observed",
+        "inferred",
+        "unknown"
+      ]
+    },
+    "confidence": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ]
+    },
+    "scope": {
+      "enum": [
+        "in_scope",
+        "out_of_scope"
+      ]
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "product": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$|^<slug>$"
+        },
+        "artifact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "in_review",
+            "approved"
+          ]
+        },
+        "updated": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "product",
+        "artifact",
+        "version",
+        "status",
+        "updated"
+      ],
+      "additionalProperties": false
+    },
+    "support": {
+      "description": "Basis + confidence + provenance links (foundation/standards/evidence-standard.md)",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "basis": {
+                "const": "observed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidence"
+            ],
+            "properties": {
+              "evidence": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "basis": {
+                "const": "inferred"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidence",
+              "reasoning"
+            ],
+            "properties": {
+              "evidence": {
+                "minItems": 1
+              },
+              "reasoning": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "basis": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "questions"
+            ],
+            "properties": {
+              "questions": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

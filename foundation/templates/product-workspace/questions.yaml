@@ -1,0 +1,15 @@
+meta:
+  product: <slug>
+  artifact: questions
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+questions: []
+# - id: Q-001
+#   question: ""
+#   raised_in: P1
+#   status: open | resolved | deferred
+#   owner: ""
+#   resolution: ""        # required when resolved
+#   decision: DEC-001     # optional
+#   affects: [S-001]

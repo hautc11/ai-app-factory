@@ -1,17 +1,9 @@
 # Templates
 
-| Template | Phase | Target path (in `products/<slug>/`) |
-|---|---|---|
-| `product-layout.md` | P0 | folder structure |
-| `status.md` | P0+ | `STATUS.md` |
-| `decisions.md` | P0+ | `decisions.md` |
-| `traceability.md` | P0+ | `traceability.md` |
-| `product-brief.md` | P0 | `00-intake/product-brief.md` |
-| `authorization.md` | P0 | `00-intake/authorization.md` |
-| `reference-inventory.md` | P1 | `01-discovery/reference-inventory.md` |
-| `functional-spec.md` | P2 | `02-spec/functional-spec.md` |
-| `test-plan.md` | P4 | `04-architecture/test-plan.md` |
-| `change-request.md` | any | `changes/CR-###.md` |
-| `gate-review.md` | gates | `gates/G<n>.md` |
+- [`product-workspace/`](product-workspace) — the complete product workspace. Every phase output
+  declared in `foundation/workflows/workflow.yaml` has its template here at the same relative path.
+  - YAML/JSON files: machine-readable artifacts, validated by `foundation/schemas/`.
+  - Markdown files: human-review artifacts, with frontmatter and a self-review section.
+  - `gates/_template.md`, `changes/_template.md`: gate approval record and change request.
 
-Further templates (brand brief, ADR, test report) are added when first needed.
+`factory.py check-foundation` verifies that every declared output has a template.

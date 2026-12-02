@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/test-plan.schema.json",
+  "title": "Test plan (expected behavior baseline)",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "test_cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/tc_id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verifies": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/spec_ref"
+            },
+            "minItems": 1
+          },
+          "level": {
+            "enum": [
+              "unit",
+              "integration",
+              "ui",
+              "manual"
+            ]
+          },
+          "preconditions": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "expected": {
+            "type": "string",
+            "minLength": 1
+          },
+          "automated": {
+            "type": "boolean"
+          },
+          "test_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "verifies",
+          "level",
+          "steps",
+          "expected",
+          "automated"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "test_cases"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,17 @@
+meta:
+  product: <slug>
+  artifact: test-plan
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+# Expected-behavior baseline. After G3, change only via an approved CR.
+test_cases: []
+# - id: TC-001
+#   title: Reject empty title
+#   verifies: [BR-001]
+#   level: unit                     # unit | integration | ui | manual
+#   preconditions: ""
+#   steps: ["Save item with empty title"]
+#   expected: Save is rejected with a validation error
+#   automated: true
+#   test_ref: ""                    # test class/method once written

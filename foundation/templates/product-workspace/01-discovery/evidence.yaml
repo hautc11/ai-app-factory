@@ -1,0 +1,23 @@
+meta:
+  product: <slug>
+  artifact: evidence
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+evidence: []
+# - id: EV-001
+#   type: adb_screenshot      # adb_ui_dump | screen_recording | logcat | package_metadata | manual_note
+#                             # static_manifest | static_resource | static_code (require authorization) | human_statement
+#   description: Home screen, empty state
+#   file: 01-discovery/evidence/EV-001_home-empty.png   # curated + redacted copy, or null
+#   sha256: null              # filled by `factory.py hash`
+#   captured_at: YYYY-MM-DDTHH:MM:SSZ
+#   captured_by: claude-code
+#   device: <serial/AVD>
+#   app_version: <versionName (versionCode)>
+#   tool: adb
+#   command: adb exec-out screencap -p
+#   redacted: true
+#   private_original: false   # unredacted original kept in private-evidence/
+#   reproduced: 1             # times observed independently
+#   authorization: ""         # required for static_* types: row in authorization.md

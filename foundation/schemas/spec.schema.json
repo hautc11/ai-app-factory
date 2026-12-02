@@ -1,0 +1,533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/spec.schema.json",
+  "title": "Functional specification (behavior only)",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/f_id"
+          },
+          "scope": {
+            "$ref": "common.schema.json#/$defs/scope"
+          },
+          "scope_decision": {
+            "$ref": "common.schema.json#/$defs/dec_id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "goal": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priority": {
+            "enum": [
+              "must",
+              "should",
+              "could"
+            ]
+          },
+          "screens": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/s_id"
+            }
+          },
+          "offline": {
+            "type": "object",
+            "properties": {
+              "strategy": {
+                "enum": [
+                  "local",
+                  "import_export",
+                  "optional_service",
+                  "not_applicable"
+                ]
+              },
+              "decision": {
+                "$ref": "common.schema.json#/$defs/dec_id"
+              },
+              "notes": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "strategy"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "strategy": {
+                      "const": "optional_service"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "decision"
+                  ]
+                }
+              }
+            ]
+          },
+          "basis": {
+            "$ref": "common.schema.json#/$defs/basis"
+          },
+          "confidence": {
+            "$ref": "common.schema.json#/$defs/confidence"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/ev_id"
+            }
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/q_id"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "title",
+          "goal",
+          "priority",
+          "screens",
+          "basis",
+          "confidence"
+        ],
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/support"
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "out_of_scope"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scope_decision"
+              ]
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/fl_id"
+          },
+          "scope": {
+            "$ref": "common.schema.json#/$defs/scope"
+          },
+          "scope_decision": {
+            "$ref": "common.schema.json#/$defs/dec_id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/f_id"
+            },
+            "minItems": 1
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "screen": {
+                  "$ref": "common.schema.json#/$defs/s_id"
+                },
+                "state": {
+                  "$ref": "common.schema.json#/$defs/st_id"
+                },
+                "action": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "outcome": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "screen",
+                "action"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "errors": {
+            "type": "string"
+          },
+          "basis": {
+            "$ref": "common.schema.json#/$defs/basis"
+          },
+          "confidence": {
+            "$ref": "common.schema.json#/$defs/confidence"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/ev_id"
+            }
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/q_id"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "title",
+          "features",
+          "steps",
+          "basis",
+          "confidence"
+        ],
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/support"
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "out_of_scope"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scope_decision"
+              ]
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/br_id"
+          },
+          "scope": {
+            "$ref": "common.schema.json#/$defs/scope"
+          },
+          "scope_decision": {
+            "$ref": "common.schema.json#/$defs/dec_id"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/f_id"
+            },
+            "minItems": 1
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "basis": {
+            "$ref": "common.schema.json#/$defs/basis"
+          },
+          "confidence": {
+            "$ref": "common.schema.json#/$defs/confidence"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/ev_id"
+            }
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/q_id"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "statement",
+          "features",
+          "basis",
+          "confidence"
+        ],
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/support"
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "out_of_scope"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scope_decision"
+              ]
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/e_id"
+          },
+          "scope": {
+            "$ref": "common.schema.json#/$defs/scope"
+          },
+          "scope_decision": {
+            "$ref": "common.schema.json#/$defs/dec_id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "constraints": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "persistence": {
+            "enum": [
+              "room",
+              "datastore",
+              "file",
+              "memory"
+            ]
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/f_id"
+            }
+          },
+          "basis": {
+            "$ref": "common.schema.json#/$defs/basis"
+          },
+          "confidence": {
+            "$ref": "common.schema.json#/$defs/confidence"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/ev_id"
+            }
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/q_id"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "name",
+          "fields",
+          "persistence",
+          "basis",
+          "confidence"
+        ],
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/support"
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "out_of_scope"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scope_decision"
+              ]
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "nfrs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/nfr_id"
+          },
+          "scope": {
+            "$ref": "common.schema.json#/$defs/scope"
+          },
+          "scope_decision": {
+            "$ref": "common.schema.json#/$defs/dec_id"
+          },
+          "category": {
+            "enum": [
+              "offline",
+              "performance",
+              "accessibility",
+              "privacy",
+              "security",
+              "localization",
+              "other"
+            ]
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "basis": {
+            "$ref": "common.schema.json#/$defs/basis"
+          },
+          "confidence": {
+            "$ref": "common.schema.json#/$defs/confidence"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/ev_id"
+            }
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/q_id"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "category",
+          "statement",
+          "basis",
+          "confidence"
+        ],
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/support"
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "out_of_scope"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scope_decision"
+              ]
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "features",
+    "flows",
+    "rules",
+    "entities",
+    "nfrs"
+  ],
+  "additionalProperties": false
+}

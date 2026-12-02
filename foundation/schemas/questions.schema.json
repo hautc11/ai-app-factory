@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/questions.schema.json",
+  "title": "Open questions",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/q_id"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "raised_in": {
+            "$ref": "common.schema.json#/$defs/phase_id"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved",
+              "deferred"
+            ]
+          },
+          "owner": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "common.schema.json#/$defs/dec_id"
+          },
+          "affects": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/any_ref"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "raised_in",
+          "status"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "resolved"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "resolution"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "questions"
+  ],
+  "additionalProperties": false
+}

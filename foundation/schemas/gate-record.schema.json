@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/gate-record.schema.json",
+  "title": "Gate approval record (frontmatter of gates/G<n>.md)",
+  "type": "object",
+  "properties": {
+    "gate": {
+      "$ref": "common.schema.json#/$defs/gate_id"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "approved",
+        "approved_with_conditions",
+        "rejected"
+      ]
+    },
+    "prepared_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prepared_at": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "commit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "approver": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "decided_at": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "conditions": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "fingerprints": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sha256"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "enum": [
+              "approved",
+              "approved_with_conditions",
+              "rejected"
+            ]
+          },
+          "approver": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decided_at": {
+            "$ref": "common.schema.json#/$defs/date"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "conditions": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "approver",
+          "decided_at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "gate",
+    "status",
+    "prepared_by",
+    "prepared_at",
+    "fingerprints"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "approved",
+              "approved_with_conditions",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "approver",
+          "decided_at",
+          "commit"
+        ],
+        "properties": {
+          "approver": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decided_at": {
+            "$ref": "common.schema.json#/$defs/date"
+          }
+        }
+      }
+    }
+  ]
+}

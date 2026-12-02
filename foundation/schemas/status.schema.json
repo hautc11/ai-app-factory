@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/status.schema.json",
+  "title": "Product status (phase lifecycle)",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "product_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "current_phase": {
+      "$ref": "common.schema.json#/$defs/phase_id"
+    },
+    "phases": {
+      "type": "object",
+      "properties": {
+        "P0": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "not_started",
+                "in_progress",
+                "in_review",
+                "complete",
+                "approved",
+                "rejected",
+                "stale"
+              ]
+            },
+            "updated": {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "P1": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "not_started",
+                "in_progress",
+                "in_review",
+                "complete",
+                "approved",
+                "rejected",
+                "stale"
+              ]
+            },
+            "updated": {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "P2": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "not_started",
+                "in_progress",
+                "in_review",
+                "complete",
+                "approved",
+                "rejected",
+                "stale"
+              ]
+            },
+            "updated": {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "P3": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "not_started",
+                "in_progress",
+                "in_review",
+                "complete",
+                "approved",
+                "rejected",
+                "stale"
+              ]
+            },
+            "updated": {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "P4": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "not_started",
+                "in_progress",
+                "in_review",
+                "complete",
+                "approved",
+                "rejected",
+                "stale"
+              ]
+            },
+            "updated": {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "P5": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "not_started",
+                "in_progress",
+                "in_review",
+                "complete",
+                "approved",
+                "rejected",
+                "stale"
+              ]
+            },
+            "updated": {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "P6": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "not_started",
+                "in_progress",
+                "in_review",
+                "complete",
+                "approved",
+                "rejected",
+                "stale"
+              ]
+            },
+            "updated": {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "P7": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "not_started",
+                "in_progress",
+                "in_review",
+                "complete",
+                "approved",
+                "rejected",
+                "stale"
+              ]
+            },
+            "updated": {
+              "$ref": "common.schema.json#/$defs/date"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "P0",
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7"
+      ],
+      "additionalProperties": false
+    },
+    "next_actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "meta",
+    "product_name",
+    "current_phase",
+    "phases",
+    "next_actions"
+  ],
+  "additionalProperties": false
+}

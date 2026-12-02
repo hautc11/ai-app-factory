@@ -1,0 +1,12 @@
+meta:
+  product: <slug>
+  artifact: design-map
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+figma_file: null              # Figma file URL
+entries: []
+# - screen: S-001
+#   state: ST-001
+#   figma_node: "12:345"
+#   export: 03-design/screens/S-001_ST-001.png

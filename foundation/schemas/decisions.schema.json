@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/decisions.schema.json",
+  "title": "Decision log",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/dec_id"
+          },
+          "date": {
+            "$ref": "common.schema.json#/$defs/date"
+          },
+          "category": {
+            "enum": [
+              "product",
+              "scope",
+              "architecture",
+              "dependency",
+              "design",
+              "process"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "context": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "consequences": {
+            "type": "string"
+          },
+          "decided_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "enum": [
+              "chat",
+              "gate",
+              "cr",
+              "document"
+            ]
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "affects": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/any_ref"
+            }
+          },
+          "supersedes": {
+            "$ref": "common.schema.json#/$defs/dec_id"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "category",
+          "title",
+          "decision",
+          "decided_by",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "decisions"
+  ],
+  "additionalProperties": false
+}

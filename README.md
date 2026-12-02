@@ -29,7 +29,9 @@ dedicated backend**.
 | P6 | Verification | G4 |
 | P7 | Release preparation | G5 |
 
-Inputs, outputs and exit criteria: [`foundation/workflows/phases.md`](foundation/workflows/phases.md).
+Normative contracts: [`workflow.yaml`](foundation/workflows/workflow.yaml) · guide:
+[`phases.md`](foundation/workflows/phases.md) · states, approvals, invalidation:
+[`lifecycle.md`](foundation/workflows/lifecycle.md).
 
 ## Structure
 ```
@@ -44,10 +46,11 @@ ai-app-factory/
 │   └── agents/                Sub-agent definitions (planned)
 │
 ├── foundation/                ── Reusable method, shared by all products
-│   ├── workflows/             Phase inputs, outputs, exit criteria
-│   ├── standards/             Engineering, artifacts, independence, rule map
-│   ├── templates/             Templates for every product artifact
-│   ├── quality-gates/         Gate G0–G5 definitions
+│   ├── workflows/             workflow.yaml (master workflow), phase guide, lifecycle
+│   ├── standards/             Artifacts, IDs, evidence, traceability, independence, rule map
+│   ├── schemas/               JSON Schemas for machine-readable artifacts
+│   ├── templates/             product-workspace/ — full product template
+│   ├── quality-gates/         gates.yaml — G0–G5 checklists
 │   ├── design-system/         Token schema, Figma conventions
 │   └── android-starter/       Starter project spec (not built yet)
 │
@@ -55,12 +58,12 @@ ai-app-factory/
 │   ├── adb/                   Observe reference apps on devices
 │   ├── apk-analysis/          Static analysis — authorized only
 │   ├── figma/                 Figma Bridge MCP usage
-│   └── validation/            Artifact & gate checks (planned)
+│   └── validation/            factory.py — structure, IDs, references, approvals
 │
 └── products/                  ── One folder per product
-    └── <slug>/                STATUS, phase folders 00–07, gates/, changes/, app/
+    └── <slug>/                status.yaml, phase folders 00–07, gates/, changes/, app/
 ```
-Full product layout: [`foundation/templates/product-layout.md`](foundation/templates/product-layout.md).
+Product workspace template: [`foundation/templates/product-workspace/`](foundation/templates/product-workspace).
 
 ## Prerequisites
 | Tool | Purpose |
@@ -70,10 +73,16 @@ Full product layout: [`foundation/templates/product-layout.md`](foundation/templ
 | JDK 17+ | Gradle / Android builds |
 | Emulator (AVD) or physical test device with USB debugging | Hosts the reference app |
 | Figma desktop (Free) + Figma Bridge MCP (`figma-console`) | Design |
+| Python 3.9+ with `.venv` (`tools/validation/requirements.txt`) | Artifact validation |
 | apktool / jadx (optional) | Authorized static analysis only |
 | git + SSH access to the remote | Artifact versioning |
 
 ## Getting started
 1. Open this folder in Claude Code.
 2. Ask: *"Start a new product from reference app `<package>` on device `<serial>`."*
-3. Claude scaffolds `products/<slug>/`, runs P0 and prepares Gate G0 for your approval.
+3. Claude copies the workspace template to `products/<slug>/`, runs P0 and prepares Gate G0 for your approval.
+
+Validate anytime:
+```bash
+.venv/bin/python tools/validation/factory.py check products/<slug>
+```

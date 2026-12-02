@@ -1,0 +1,18 @@
+meta:
+  product: <slug>
+  artifact: decisions
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+decisions: []
+# - id: DEC-001
+#   date: YYYY-MM-DD
+#   category: product | scope | architecture | dependency | design | process
+#   title: ""
+#   context: ""
+#   decision: ""
+#   consequences: ""
+#   decided_by: <human name>
+#   source: chat | gate | cr | document
+#   source_ref: ""
+#   affects: [F-001]

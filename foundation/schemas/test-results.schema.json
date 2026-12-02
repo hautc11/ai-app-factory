@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/test-results.schema.json",
+  "title": "Test execution results",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^RUN-\\d{3,}$"
+          },
+          "date": {
+            "$ref": "common.schema.json#/$defs/date"
+          },
+          "commit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "device": {
+            "type": "string",
+            "minLength": 1
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tc": {
+                  "$ref": "common.schema.json#/$defs/tc_id"
+                },
+                "result": {
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "blocked",
+                    "not_run"
+                  ]
+                },
+                "evidence": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tc",
+                "result"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "commit",
+          "device",
+          "results"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "runs"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/screens.schema.json",
+  "title": "Screens, states and navigation",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "screens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/s_id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "$ref": "common.schema.json#/$defs/scope"
+          },
+          "scope_decision": {
+            "$ref": "common.schema.json#/$defs/dec_id"
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "common.schema.json#/$defs/st_id"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": {
+                  "type": "string"
+                },
+                "basis": {
+                  "$ref": "common.schema.json#/$defs/basis"
+                },
+                "confidence": {
+                  "$ref": "common.schema.json#/$defs/confidence"
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/ev_id"
+                  }
+                },
+                "reasoning": {
+                  "type": "string"
+                },
+                "questions": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/q_id"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "basis",
+                "confidence"
+              ],
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/support"
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "minItems": 1
+          },
+          "basis": {
+            "$ref": "common.schema.json#/$defs/basis"
+          },
+          "confidence": {
+            "$ref": "common.schema.json#/$defs/confidence"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/ev_id"
+            }
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/q_id"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "purpose",
+          "scope",
+          "states",
+          "basis",
+          "confidence"
+        ],
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/support"
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "out_of_scope"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scope_decision"
+              ]
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "navigation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^(S|ST)-\\d{3,}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^(S|ST)-\\d{3,}$"
+          },
+          "trigger": {
+            "type": "string",
+            "minLength": 1
+          },
+          "basis": {
+            "$ref": "common.schema.json#/$defs/basis"
+          },
+          "confidence": {
+            "$ref": "common.schema.json#/$defs/confidence"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/ev_id"
+            }
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/q_id"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "trigger",
+          "basis",
+          "confidence"
+        ],
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/support"
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "screens"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,59 @@
+meta:
+  product: <slug>
+  artifact: spec
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+# Behavior only: no reference brand names, copy, colors or layouts.
+features: []
+# - id: F-001
+#   title: Create item
+#   goal: User records a new item offline
+#   priority: must              # must | should | could
+#   scope: in_scope             # out_of_scope requires scope_decision
+#   screens: [S-001, S-002]
+#   offline: {strategy: local}  # local | import_export | optional_service (needs decision) | not_applicable
+#   basis: observed
+#   confidence: high
+#   evidence: [EV-001, EV-003]
+flows: []
+# - id: FL-001
+#   title: Add first item
+#   scope: in_scope
+#   features: [F-001]
+#   steps:
+#     - {screen: S-001, state: ST-001, action: Tap add, outcome: Editor opens}
+#   errors: Empty title shows validation message
+#   basis: observed
+#   confidence: high
+#   evidence: [EV-003]
+rules: []
+# - id: BR-001
+#   statement: Title is required, 1–80 characters
+#   scope: in_scope
+#   features: [F-001]
+#   examples: ["'' -> rejected"]
+#   basis: inferred
+#   confidence: medium
+#   evidence: [EV-004]
+#   reasoning: Validation message appears for empty title; 80 limit observed when typing
+entities: []
+# - id: E-001
+#   name: Item
+#   scope: in_scope
+#   fields: [{name: title, type: String, required: true, constraints: "1..80"}]
+#   persistence: room           # room | datastore | file | memory
+#   features: [F-001]
+#   basis: inferred
+#   confidence: medium
+#   evidence: [EV-004]
+#   reasoning: ""
+nfrs: []
+# - id: NFR-001
+#   category: offline
+#   statement: All in-scope features work in airplane mode
+#   scope: in_scope
+#   basis: inferred
+#   confidence: high
+#   evidence: [EV-001]
+#   reasoning: Product constraint (rule offline-first)

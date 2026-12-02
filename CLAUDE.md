@@ -23,11 +23,13 @@ Reference-app access (ADB, authorized static analysis): `reference-access.md`.
 How each rule applies per phase: `foundation/standards/rule-application.md`.
 
 ## Every session
-1. Identify the product and read `products/<slug>/STATUS.md`; work only in the current phase.
-2. Read that phase's required inputs (`foundation/workflows/phases.md`).
-3. Write outputs and decisions to the repo; self-review; commit `<slug>: P<n> <summary>`.
-4. Update `STATUS.md` before stopping. If a rule conflicts with a request, stop and ask.
+1. Identify the product; read `products/<slug>/status.yaml`, `decisions.yaml`, `questions.yaml`.
+2. Work only in `current_phase`; read its mandatory inputs (`foundation/workflows/workflow.yaml`).
+3. Write outputs and decisions to the repo; self-review; run
+   `.venv/bin/python tools/validation/factory.py check products/<slug>`; commit `<slug>: P<n> <summary>`.
+4. Update `status.yaml` before stopping. If a rule conflicts with a request, stop and ask.
 
 ## Where things are
-`foundation/` workflows, standards, templates, gates, design-system · `tools/` adb, apk-analysis,
-figma, validation · `products/<slug>/` all product artifacts (layout: `foundation/templates/product-layout.md`).
+`foundation/workflows` (workflow.yaml, lifecycle) · `foundation/standards` (artifacts, IDs, evidence,
+traceability) · `foundation/schemas` · `foundation/quality-gates` · `foundation/templates/product-workspace`
+· `tools/validation/factory.py` · `products/<slug>/`.

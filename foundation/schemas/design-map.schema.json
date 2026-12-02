@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/design-map.schema.json",
+  "title": "Figma design map",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "figma_file": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "screen": {
+            "$ref": "common.schema.json#/$defs/s_id"
+          },
+          "state": {
+            "$ref": "common.schema.json#/$defs/st_id"
+          },
+          "figma_node": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "export": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "screen",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "figma_file",
+    "entries"
+  ],
+  "additionalProperties": false
+}

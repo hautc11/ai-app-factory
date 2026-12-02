@@ -1,0 +1,27 @@
+meta:
+  product: <slug>
+  artifact: screens
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+screens: []
+# - id: S-001
+#   name: Home
+#   purpose: Entry point listing the user's items      # own words
+#   scope: in_scope            # out_of_scope requires scope_decision: DEC-###
+#   basis: observed            # observed | inferred | unknown
+#   confidence: high           # high | medium | low
+#   evidence: [EV-001]
+#   states:
+#     - id: ST-001
+#       name: empty
+#       basis: observed
+#       confidence: high
+#       evidence: [EV-001]
+navigation: []
+# - from: ST-001
+#   to: S-002
+#   trigger: Tap add button
+#   basis: observed
+#   confidence: medium
+#   evidence: [EV-003]

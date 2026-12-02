@@ -1,0 +1,24 @@
+# Stable ID registry — NORMATIVE. Used by tools/validation/factory.py.
+# Format: PREFIX-NNN (zero-padded, >= 3 digits). IDs are never reused or renumbered.
+# defined_in: artifact (relative to products/<slug>/) and list key where the ID is declared.
+version: 1
+ids:
+  EV:  {name: Evidence item,              pattern: '^EV-\d{3,}$',  defined_in: {file: 01-discovery/evidence.yaml,       key: evidence}}
+  S:   {name: Screen,                     pattern: '^S-\d{3,}$',   defined_in: {file: 01-discovery/screens.yaml,        key: screens}}
+  ST:  {name: Screen state,               pattern: '^ST-\d{3,}$',  defined_in: {file: 01-discovery/screens.yaml,        key: 'screens[].states'}}
+  F:   {name: Feature,                    pattern: '^F-\d{3,}$',   defined_in: {file: 02-spec/spec.yaml,                key: features}}
+  FL:  {name: UX flow,                    pattern: '^FL-\d{3,}$',  defined_in: {file: 02-spec/spec.yaml,                key: flows}}
+  BR:  {name: Business rule,              pattern: '^BR-\d{3,}$',  defined_in: {file: 02-spec/spec.yaml,                key: rules}}
+  E:   {name: Data entity,                pattern: '^E-\d{3,}$',   defined_in: {file: 02-spec/spec.yaml,                key: entities}}
+  NFR: {name: Non-functional requirement, pattern: '^NFR-\d{3,}$', defined_in: {file: 02-spec/spec.yaml,                key: nfrs}}
+  T:   {name: Development task,           pattern: '^T-\d{3,}$',   defined_in: {file: 04-architecture/backlog.yaml,     key: tasks}}
+  TC:  {name: Test case,                  pattern: '^TC-\d{3,}$',  defined_in: {file: 04-architecture/test-plan.yaml,   key: test_cases}}
+  DEC: {name: Decision,                   pattern: '^DEC-\d{3,}$', defined_in: {file: decisions.yaml,                   key: decisions}}
+  Q:   {name: Open question,              pattern: '^Q-\d{3,}$',   defined_in: {file: questions.yaml,                   key: questions}}
+  CR:  {name: Change request,             pattern: '^CR-\d{3,}$',  defined_in: {file: 'changes/CR-*.md',               key: frontmatter.id}}
+# Non-item identifiers
+other:
+  phase:          '^P[0-7]$'
+  gate:           '^G[0-5]$'
+  checklist_item: '^G[0-5X]-\d{2}$'
+  run:            '^RUN-\d{3,}$'

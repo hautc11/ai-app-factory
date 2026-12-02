@@ -1,0 +1,20 @@
+meta:
+  product: <slug>
+  artifact: status
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+product_name: <New Product Name>
+current_phase: P0
+phases:
+  P0: {state: in_progress}
+  P1: {state: not_started}
+  P2: {state: not_started}
+  P3: {state: not_started}
+  P4: {state: not_started}
+  P5: {state: not_started}
+  P6: {state: not_started}
+  P7: {state: not_started}
+next_actions:
+  - Complete 00-intake/product-brief.md and 00-intake/authorization.md
+notes: ""

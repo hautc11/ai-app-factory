@@ -12,5 +12,5 @@ apktool d <apk> -o products/<slug>/reference-app/decompiled/apktool
 jadx -d products/<slug>/reference-app/decompiled/jadx <apk>
 ```
 - All outputs stay in git-ignored folders.
-- Commit only findings written in your own words as `OBS-###` notes in `01-discovery/evidence/`.
+- Commit only findings written in your own words as `EV-###` items (type `static_*`, with `authorization`).
 - Never copy code/resources into a product.

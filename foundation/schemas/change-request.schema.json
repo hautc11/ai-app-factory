@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/change-request.schema.json",
+  "title": "Change request (frontmatter of changes/CR-###.md)",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/cr_id"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "pending",
+        "approved",
+        "rejected",
+        "applied"
+      ]
+    },
+    "raised_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "raised_at": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "affects_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/any_ref"
+      }
+    },
+    "affects_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "approver": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "decided_at": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "status",
+    "raised_by",
+    "raised_at",
+    "affects_artifacts"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "approved",
+              "applied",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "approver",
+          "decided_at"
+        ],
+        "properties": {
+          "approver": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}

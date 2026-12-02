@@ -11,6 +11,6 @@ Planned candidates (one per repeatable phase task):
 | `functional-spec` | P2 | Turn discovery notes into a behavior-only spec |
 | `design-system-bootstrap` | P3 | Create tokens + Figma file via Figma Bridge MCP |
 | `gate-prepare` | all | Assemble a gate review file with evidence and checklist |
-| `parity-check` | P6 | Compare product behavior against the functional spec |
+| `verify-run` | P6 | Execute the test plan and record `test-results.yaml` |
 
 Each skill must reference the rules in `.claude/rules/` rather than restating them.

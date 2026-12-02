@@ -1,0 +1,13 @@
+meta:
+  product: <slug>
+  artifact: backlog
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+tasks: []
+# - id: T-001
+#   title: Item persistence
+#   implements: [E-001, BR-001]     # F | FL | BR | E | NFR
+#   depends_on: []
+#   tests: [TC-001]
+#   external_dependency: false      # true requires decision: DEC-###

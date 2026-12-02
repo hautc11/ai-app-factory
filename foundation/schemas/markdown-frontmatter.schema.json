@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/markdown-frontmatter.schema.json",
+  "title": "Frontmatter of Markdown phase artifacts",
+  "type": "object",
+  "properties": {
+    "product": {
+      "type": "string"
+    },
+    "artifact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "phase": {
+      "$ref": "common.schema.json#/$defs/phase_id"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in_review",
+        "approved"
+      ]
+    },
+    "updated": {
+      "$ref": "common.schema.json#/$defs/date"
+    }
+  },
+  "required": [
+    "product",
+    "artifact",
+    "phase",
+    "version",
+    "status",
+    "updated"
+  ],
+  "additionalProperties": false
+}

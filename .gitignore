@@ -56,3 +56,6 @@ tmp/
 *.log
 node_modules/
 __pycache__/
+
+# ── Local Python env (tools/validation) ──
+.venv/

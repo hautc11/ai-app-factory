@@ -1,0 +1,11 @@
+meta:
+  product: <slug>
+  artifact: task-status
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+tasks: []
+# - id: T-001
+#   status: todo                    # todo | in_progress | done | blocked
+#   commits: []
+#   notes: ""
