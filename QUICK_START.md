@@ -1,7 +1,8 @@
 # Quick start
 
 Normal operation only. First-time setup: [`docs/setup-guide.md`](docs/setup-guide.md). All commands:
-[`docs/command-reference.md`](docs/command-reference.md).
+[`docs/command-reference.md`](docs/command-reference.md). Example project from start to G5:
+[`docs/walkthrough.md`](docs/walkthrough.md).
 
 ## 1. Create a product (in this factory, in Claude Code)
 ```

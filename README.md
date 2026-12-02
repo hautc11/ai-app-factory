@@ -7,7 +7,8 @@ Each product reproduces the reference app's *intended functionality, business lo
 own **visual identity** and **original implementation**, runs **fully offline**, and needs **no
 dedicated backend**.
 
-> **Status:** factory 0.2.1 — products are separate repositories. Start with [`QUICK_START.md`](QUICK_START.md).
+> **Status:** factory 0.3.0 — products are separate repositories. Start with [`QUICK_START.md`](QUICK_START.md);
+> a full example project, command by command: [`docs/walkthrough.md`](docs/walkthrough.md).
 
 ## How it works
 - **Factory vs product repositories.** This repository holds the method. Every product is its own git
@@ -52,7 +53,7 @@ ai-app-factory/
 ├── foundation/                Workflows, standards, schemas, quality gates, workspace templates,
 │                              Master Design System v0.1, Android starter
 ├── tools/                     factory/ (bootstrap+sync), validation/, adb/, design-tokens/, figma/, apk-analysis/
-├── docs/                      setup-guide, command-reference, architecture, mcp-setup
+├── docs/                      setup-guide, command-reference, walkthrough, architecture, mcp-setup
 └── feedback/                  FB-### items from product work
 ```
 
