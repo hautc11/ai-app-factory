@@ -1,0 +1,72 @@
+{
+  "$description": "Primitive tokens: raw, context-free values. Color palettes are NOT stored here: they are generated per theme from seed colors (themes/*.json) as tonal palettes (tone = CIELAB L*). Never referenced directly by components.",
+  "palette": {
+    "$type": "palette-spec",
+    "tones": [0, 4, 6, 10, 12, 17, 20, 22, 24, 30, 35, 40, 50, 60, 70, 80, 87, 90, 92, 94, 95, 96, 98, 99, 100],
+    "roles": ["primary", "secondary", "tertiary", "neutral", "neutralVariant", "error", "success", "warning", "info"],
+    "derived": {
+      "neutral": {"from": "primary", "chroma": 4},
+      "neutralVariant": {"from": "primary", "chroma": 9}
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "0": {"$value": 0}, "1": {"$value": 2}, "2": {"$value": 4}, "3": {"$value": 8}, "4": {"$value": 12},
+    "5": {"$value": 16}, "6": {"$value": 20}, "7": {"$value": 24}, "8": {"$value": 32}, "9": {"$value": 40},
+    "10": {"$value": 48}, "11": {"$value": 64}
+  },
+  "radius": {
+    "$type": "dimension",
+    "$description": "Corner scales selectable by theme.shape.scale; semantic shape.corner.* picks from the active scale.",
+    "scales": {
+      "sharp":   {"none": 0, "xs": 2, "sm": 4, "md": 6,  "lg": 8,  "xl": 12, "full": 999},
+      "default": {"none": 0, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 28, "full": 999},
+      "rounded": {"none": 0, "xs": 6, "sm": 12, "md": 16, "lg": 24, "xl": 32, "full": 999}
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "touchTarget": {"$value": 48, "$description": "Minimum interactive target (Android/WCAG 2.5.8 AA requires >=24; factory requires 48)."},
+    "icon": {"sm": {"$value": 18}, "md": {"$value": 24}, "lg": {"$value": 40}},
+    "stroke": {"thin": {"$value": 1}, "regular": {"$value": 2}, "focus": {"$value": 3}}
+  },
+  "fontWeight": {
+    "$type": "fontWeight",
+    "regular": {"$value": 400}, "medium": {"$value": 500}, "semibold": {"$value": 600}, "bold": {"$value": 700}
+  },
+  "typeScales": {
+    "$description": "Multipliers selectable by theme.typography.scale. Sizes are rounded to whole sp, line heights to a 4sp grid.",
+    "compact": 0.94, "default": 1.0, "large": 1.08
+  },
+  "spacingScales": {
+    "$description": "Multipliers selectable by theme.spacing.density for layout spacing (rounded to 2dp). Component heights use densityStep.",
+    "compact": {"multiplier": 0.875, "densityStep": -1},
+    "default": {"multiplier": 1.0, "densityStep": 0},
+    "comfortable": {"multiplier": 1.125, "densityStep": 1}
+  },
+  "duration": {
+    "$type": "duration",
+    "short1": {"$value": 50}, "short2": {"$value": 100}, "short3": {"$value": 150}, "short4": {"$value": 200},
+    "medium1": {"$value": 250}, "medium2": {"$value": 300}, "medium3": {"$value": 350}, "medium4": {"$value": 400},
+    "long1": {"$value": 450}, "long2": {"$value": 500}, "long3": {"$value": 550}, "long4": {"$value": 600}
+  },
+  "easing": {
+    "$type": "cubicBezier",
+    "standard": {"$value": [0.2, 0.0, 0.0, 1.0]},
+    "standardDecelerate": {"$value": [0.0, 0.0, 0.0, 1.0]},
+    "standardAccelerate": {"$value": [0.3, 0.0, 1.0, 1.0]},
+    "emphasizedDecelerate": {"$value": [0.05, 0.7, 0.1, 1.0]},
+    "emphasizedAccelerate": {"$value": [0.3, 0.0, 0.8, 0.15]}
+  },
+  "opacity": {
+    "$type": "number",
+    "hover": {"$value": 0.08}, "focus": {"$value": 0.10}, "pressed": {"$value": 0.10}, "dragged": {"$value": 0.16},
+    "disabledContent": {"$value": 0.38}, "disabledContainer": {"$value": 0.12}, "scrim": {"$value": 0.32}
+  },
+  "shadow": {
+    "$type": "dimension",
+    "$description": "Shadow depth in dp per elevation level (semantic elevation.* combines these with tonal surfaces).",
+    "level0": {"$value": 0}, "level1": {"$value": 1}, "level2": {"$value": 3},
+    "level3": {"$value": 6}, "level4": {"$value": 8}, "level5": {"$value": 12}
+  }
+}

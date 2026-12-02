@@ -20,7 +20,7 @@ Normative list with phases, formats and schemas: `foundation/workflows/workflow.
 | `01-discovery/evidence.yaml` | Evidence items (`EV`) and their provenance |
 | `01-discovery/screens.yaml` | Screens (`S`), states (`ST`), navigation |
 | `02-spec/spec.yaml` | Features, flows, rules, entities, NFRs, offline strategy per feature |
-| `03-design/tokens.json` | Design tokens (repo wins over Figma) |
+| `03-design/theme.json` | Product theme over the Master Design System tokens (repo wins over Figma) |
 | `03-design/design-map.yaml` | Screen state → Figma node → exported image |
 | `04-architecture/backlog.yaml` | Tasks (`T`) and what they implement |
 | `04-architecture/test-plan.yaml` | Test cases (`TC`) and expected results — the verification baseline |

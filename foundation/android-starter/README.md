@@ -5,7 +5,7 @@ It will be built once the first product reaches G3, so it reflects real decision
 
 ## Planned contents
 - Gradle Kotlin DSL, version catalog, JDK 17, single `app` module (multi-module optional).
-- Compose + Material 3 theme generated from `tokens.json`.
+- Compose + Material 3 theme generated from the product's `03-design/theme.json` by `tools/design-tokens/dstokens.py kotlin` (see `foundation/design-system/compose-mapping.md`).
 - Navigation Compose, ViewModel, coroutines/Flow.
 - Room + DataStore wiring; no networking stack.
 - ktlint/detekt, unit test + Compose UI test examples.

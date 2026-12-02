@@ -51,11 +51,12 @@ ai-app-factory/
 │   ├── schemas/               JSON Schemas for machine-readable artifacts
 │   ├── templates/             product-workspace/ — full product template
 │   ├── quality-gates/         gates.yaml — G0–G5 checklists
-│   ├── design-system/         Token schema, Figma conventions
+│   ├── design-system/         Master Design System: tokens, themes, components, a11y, Compose mapping
 │   └── android-starter/       Starter project spec (not built yet)
 │
 ├── tools/                     ── Helpers used by the agent
 │   ├── adb/                   Observe reference apps on devices
+│   ├── design-tokens/         dstokens.py — resolve/check tokens, Compose + Figma exports
 │   ├── apk-analysis/          Static analysis — authorized only
 │   ├── figma/                 Figma Desktop Bridge usage
 │   └── validation/            factory.py — structure, IDs, references, approvals

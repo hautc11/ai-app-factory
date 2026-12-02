@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/theme.schema.json",
+  "meta": {"id": "sample-alt", "name": "Sample Alt (test fixture)", "version": 1,
+           "description": "Test fixture proving that a theme can change colors, type, corners, spacing and component treatments without forking components. Not a product."},
+  "extends": "factory-default",
+  "color": {"seeds": {"primary": "#0F7A6C", "secondary": "#6B5E4E", "tertiary": "#8A4FB8"}},
+  "typography": {"brand": "DM Serif Display", "plain": "DM Sans", "scale": "large"},
+  "shape": {"scale": "sharp"},
+  "spacing": {"density": "compact"},
+  "elevation": {"style": "tonal"},
+  "components": {
+    "button": {"shape": "pill"},
+    "textField": {"style": "filled"},
+    "card": {"style": "outlined", "shape": "square"},
+    "navigationBar": {"indicator": "underline"},
+    "topAppBar": {"alignment": "center"}
+  },
+  "overrides": {"color.light.surface": "{palette.neutral.99}"}
+}

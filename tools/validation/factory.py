@@ -247,6 +247,8 @@ class Product:
                     self.data[rel] = doc
                     if a.get("schema"):
                         self.schema_check(rel, a["schema"], doc)
+                    if rel == "03-design/theme.json":
+                        self.theme_check(rel)
                     meta = (doc or {}).get("meta") if isinstance(doc, dict) else None
                     if meta and meta.get("product") not in (self.slug,):
                         self.r.error("PLACEHOLDER", rel, f"meta.product is {meta.get('product')!r}, expected {self.slug!r}")
@@ -289,6 +291,17 @@ class Product:
             if fm.get("id") != os.path.basename(cp)[:-3]:
                 self.r.error("IDS", rel, f"id {fm.get('id')!r} does not match file name")
             self.crs[fm.get("id")] = (rel, fm)
+
+    def theme_check(self, rel):
+        """Design-system semantics (references, treatments, WCAG contrast, targets) via tools/design-tokens."""
+        sys.path.insert(0, os.path.join(ROOT, "tools", "design-tokens"))
+        try:
+            import dstokens
+            errors, _ = dstokens.check(dstokens.resolve(self.p(rel)))
+        except Exception as e:  # missing parent theme, bad JSON, ...
+            errors = [str(e)]
+        for e in errors:
+            self.r.error("DESIGN", rel, e)
 
     def schema_check(self, rel, schema, doc):
         for e in sorted(self.f.validator(schema).iter_errors(doc), key=lambda e: list(e.path)):
@@ -896,6 +909,19 @@ def _selftest(fnd):
     states(P4="in_review")
     r = check()
     expect("missing test coverage detected", "TRACE_TESTS" in r.codes("error"))
+
+    # 10. product theme fails design-system check (low contrast override)
+    theme_p = os.path.join(ws, "03-design/theme.json")
+    with open(theme_p) as f:
+        good_theme = f.read()
+    bad = json.loads(good_theme)
+    bad["overrides"] = {"color.light.onSurface": "{palette.neutral.90}"}
+    with open(theme_p, "w") as f:
+        json.dump(bad, f)
+    r = check()
+    expect("theme contrast failure detected", any(i["code"] == "DESIGN" and "contrast" in i["message"] for i in r.errors))
+    with open(theme_p, "w") as f:
+        f.write(good_theme)
 
     shutil.rmtree(tmp)
     ok = all(c for _, c in results)

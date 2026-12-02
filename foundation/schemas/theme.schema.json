@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/theme.schema.json",
+  "title": "Design-system theme",
+  "description": "A theme selects seeds, fonts, scales and component treatments of the Master Design System (foundation/design-system/tokens). Shipped themes live in tokens/themes/; a product theme is products/<slug>/03-design/theme.json and usually extends 'factory-default'. Semantic checks (contrast, references, treatment names) are done by tools/design-tokens/dstokens.py check.",
+  "type": "object",
+  "properties": {
+    "$schema": {"type": "string"},
+    "meta": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "name": {"type": "string", "minLength": 1},
+        "version": {"type": "integer", "minimum": 1},
+        "description": {"type": "string"},
+        "product": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$|^<slug>$"},
+        "artifact": {"const": "theme"},
+        "status": {"enum": ["draft", "in_review", "approved"]},
+        "updated": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+      },
+      "required": ["id", "name", "version"],
+      "dependentRequired": {"product": ["artifact", "status", "updated"]},
+      "additionalProperties": false
+    },
+    "extends": {"type": ["string", "null"]},
+    "color": {
+      "type": "object",
+      "properties": {
+        "seeds": {
+          "type": "object",
+          "propertyNames": {"enum": ["primary", "secondary", "tertiary", "neutral", "neutralVariant", "error", "success", "warning", "info"]},
+          "additionalProperties": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}
+        }
+      },
+      "additionalProperties": false
+    },
+    "typography": {
+      "type": "object",
+      "properties": {
+        "brand": {"type": "string", "minLength": 1},
+        "plain": {"type": "string", "minLength": 1},
+        "scale": {"enum": ["compact", "default", "large"]}
+      },
+      "additionalProperties": false
+    },
+    "shape": {"type": "object", "properties": {"scale": {"enum": ["sharp", "default", "rounded"]}}, "additionalProperties": false},
+    "spacing": {"type": "object", "properties": {"density": {"enum": ["compact", "default", "comfortable"]}}, "additionalProperties": false},
+    "elevation": {"type": "object", "properties": {"style": {"enum": ["tonal", "shadow", "tonalShadow"]}}, "additionalProperties": false},
+    "components": {
+      "type": "object",
+      "description": "component -> {treatment: option}; valid names come from components.json $treatments",
+      "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}}
+    },
+    "overrides": {
+      "type": "object",
+      "description": "Escape hatch: dotted semantic token path (or components.<path>) -> value or {reference}. Each use needs a design rationale in design-map/brand brief.",
+      "propertyNames": {"pattern": "^[A-Za-z0-9_.]+$"}
+    }
+  },
+  "required": ["meta"],
+  "additionalProperties": false
+}

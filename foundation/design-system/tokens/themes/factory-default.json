@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schemas/theme.schema.json",
+  "meta": {"id": "factory-default", "name": "Factory Default", "version": 1,
+           "description": "Neutral baseline of the Master Design System. Products override this; it is not a product identity."},
+  "extends": null,
+  "color": {
+    "seeds": {
+      "primary": "#2E5AAC", "secondary": "#56677D", "tertiary": "#B4532F",
+      "error": "#BA2B2B", "success": "#2E7D4F", "warning": "#9A6200", "info": "#2563A8"
+    }
+  },
+  "typography": {"brand": "Manrope", "plain": "Inter", "scale": "default"},
+  "shape": {"scale": "default"},
+  "spacing": {"density": "default"},
+  "elevation": {"style": "tonalShadow"},
+  "components": {
+    "button": {"shape": "rounded"},
+    "iconButton": {"shape": "circle"},
+    "textField": {"style": "outlined", "shape": "soft"},
+    "chip": {"shape": "rounded"},
+    "card": {"style": "filled", "shape": "rounded"},
+    "listItem": {"divider": "none"},
+    "topAppBar": {"alignment": "start"},
+    "navigationBar": {"indicator": "pill"}
+  },
+  "overrides": {}
+}

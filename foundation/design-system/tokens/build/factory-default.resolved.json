@@ -1,0 +1,1493 @@
+{
+  "meta": {
+    "id": "factory-default",
+    "name": "Factory Default",
+    "version": 1,
+    "description": "Neutral baseline of the Master Design System. Products override this; it is not a product identity."
+  },
+  "extends": null,
+  "selection": {
+    "seeds": {
+      "primary": "#2E5AAC",
+      "secondary": "#56677D",
+      "tertiary": "#B4532F",
+      "error": "#BA2B2B",
+      "success": "#2E7D4F",
+      "warning": "#9A6200",
+      "info": "#2563A8"
+    },
+    "fonts": {
+      "brand": "Manrope",
+      "plain": "Inter"
+    },
+    "typeScale": "default",
+    "shapeScale": "default",
+    "density": "default",
+    "elevationStyle": "tonalShadow"
+  },
+  "palette": {
+    "primary": {
+      "0": "#000000",
+      "4": "#000C2B",
+      "6": "#001232",
+      "10": "#001A40",
+      "12": "#001E48",
+      "17": "#00285B",
+      "20": "#002F67",
+      "22": "#003370",
+      "24": "#003778",
+      "30": "#004491",
+      "35": "#1C50A0",
+      "40": "#305CAE",
+      "50": "#5174C9",
+      "60": "#6E8DE6",
+      "70": "#8DA8FF",
+      "80": "#B7C4FF",
+      "87": "#D1D8FF",
+      "90": "#DCE1FF",
+      "92": "#E3E7FF",
+      "94": "#EAEDFF",
+      "95": "#EEF0FF",
+      "96": "#F1F3FF",
+      "98": "#F8F9FF",
+      "99": "#FCFCFF",
+      "100": "#FFFFFF"
+    },
+    "secondary": {
+      "0": "#000000",
+      "4": "#000F1E",
+      "6": "#001526",
+      "10": "#081D2F",
+      "12": "#0D2133",
+      "17": "#192B3E",
+      "20": "#203245",
+      "22": "#25364A",
+      "24": "#293A4E",
+      "30": "#37485D",
+      "35": "#435469",
+      "40": "#4F6075",
+      "50": "#67788F",
+      "60": "#8192AA",
+      "70": "#9BADC5",
+      "80": "#B6C8E1",
+      "87": "#CADBF5",
+      "90": "#D2E4FD",
+      "92": "#DAE9FF",
+      "94": "#E4EFFF",
+      "95": "#E8F1FF",
+      "96": "#EDF4FF",
+      "98": "#F6FAFF",
+      "99": "#FAFCFF",
+      "100": "#FFFFFF"
+    },
+    "tertiary": {
+      "0": "#000000",
+      "4": "#1C0900",
+      "6": "#230E00",
+      "10": "#321200",
+      "12": "#3A1400",
+      "17": "#4F1800",
+      "20": "#5B1A00",
+      "22": "#631C00",
+      "24": "#6C1E00",
+      "30": "#812807",
+      "35": "#903513",
+      "40": "#9F411F",
+      "50": "#BD5A36",
+      "60": "#DB744D",
+      "70": "#FA8E66",
+      "80": "#FFB599",
+      "87": "#FFD0BE",
+      "90": "#FFDBCD",
+      "92": "#FFE2D7",
+      "94": "#FFE9E1",
+      "95": "#FFEDE6",
+      "96": "#FFF1EB",
+      "98": "#FFF8F5",
+      "99": "#FFFBFA",
+      "100": "#FFFFFF"
+    },
+    "neutral": {
+      "0": "#000000",
+      "4": "#0D0E15",
+      "6": "#121319",
+      "10": "#1A1B21",
+      "12": "#1E1F25",
+      "17": "#292A2F",
+      "20": "#2F3036",
+      "22": "#34343A",
+      "24": "#38393F",
+      "30": "#46464D",
+      "35": "#515258",
+      "40": "#5D5E64",
+      "50": "#76777D",
+      "60": "#8F9097",
+      "70": "#AAABB2",
+      "80": "#C5C6CD",
+      "87": "#D9D9E1",
+      "90": "#E1E2EA",
+      "92": "#E7E8EF",
+      "94": "#ECEDF5",
+      "95": "#EFF0F8",
+      "96": "#F2F3FB",
+      "98": "#F8F9FF",
+      "99": "#FCFCFF",
+      "100": "#FFFFFF"
+    },
+    "neutralVariant": {
+      "0": "#000000",
+      "4": "#0B0D1B",
+      "6": "#10131F",
+      "10": "#181B27",
+      "12": "#1C1F2B",
+      "17": "#272936",
+      "20": "#2D303D",
+      "22": "#323441",
+      "24": "#363846",
+      "30": "#444654",
+      "35": "#4F5260",
+      "40": "#5B5E6C",
+      "50": "#747686",
+      "60": "#8E90A0",
+      "70": "#A8AABB",
+      "80": "#C3C6D6",
+      "87": "#D7D9EA",
+      "90": "#DFE2F3",
+      "92": "#E5E7F9",
+      "94": "#EBEDFE",
+      "95": "#EEF0FF",
+      "96": "#F1F3FF",
+      "98": "#F8F9FF",
+      "99": "#FCFCFF",
+      "100": "#FFFFFF"
+    },
+    "error": {
+      "0": "#000000",
+      "4": "#200600",
+      "6": "#290900",
+      "10": "#3C0800",
+      "12": "#460500",
+      "17": "#5D0004",
+      "20": "#690009",
+      "22": "#71000C",
+      "24": "#79000F",
+      "30": "#930014",
+      "35": "#A5111C",
+      "40": "#B52527",
+      "50": "#D4443D",
+      "60": "#F36055",
+      "70": "#FF897B",
+      "80": "#FFB4A8",
+      "87": "#FFCFC7",
+      "90": "#FFDAD4",
+      "92": "#FFE2DD",
+      "94": "#FFE9E5",
+      "95": "#FFEDEA",
+      "96": "#FFF0EE",
+      "98": "#FFF8F6",
+      "99": "#FFFBFB",
+      "100": "#FFFFFF"
+    },
+    "success": {
+      "0": "#000000",
+      "4": "#001205",
+      "6": "#001808",
+      "10": "#00210D",
+      "12": "#002610",
+      "17": "#003218",
+      "20": "#00391C",
+      "22": "#003E1F",
+      "24": "#004322",
+      "30": "#00522B",
+      "35": "#035F34",
+      "40": "#196C3F",
+      "50": "#378657",
+      "60": "#52A06F",
+      "70": "#6DBB89",
+      "80": "#88D7A3",
+      "87": "#9BEBB6",
+      "90": "#A4F4BF",
+      "92": "#A9FAC4",
+      "94": "#B0FFCA",
+      "95": "#BFFFD3",
+      "96": "#CDFFDC",
+      "98": "#E7FFEE",
+      "99": "#F2FFF6",
+      "100": "#FFFFFF"
+    },
+    "warning": {
+      "0": "#000000",
+      "4": "#160C00",
+      "6": "#1D1100",
+      "10": "#281900",
+      "12": "#2E1C00",
+      "17": "#3D2500",
+      "20": "#462B00",
+      "22": "#4C2E00",
+      "24": "#523200",
+      "30": "#653E00",
+      "35": "#744900",
+      "40": "#855400",
+      "50": "#A46B0E",
+      "60": "#C2842C",
+      "70": "#E09E46",
+      "80": "#FEB960",
+      "87": "#FFD2A0",
+      "90": "#FFDDB8",
+      "92": "#FFE4C7",
+      "94": "#FFEAD5",
+      "95": "#FFEEDD",
+      "96": "#FFF1E3",
+      "98": "#FFF8F1",
+      "99": "#FFFCF8",
+      "100": "#FFFFFF"
+    },
+    "info": {
+      "0": "#000000",
+      "4": "#000E24",
+      "6": "#00142C",
+      "10": "#001C39",
+      "12": "#002040",
+      "17": "#002B51",
+      "20": "#00315C",
+      "22": "#003664",
+      "24": "#003A6B",
+      "30": "#004882",
+      "35": "#005496",
+      "40": "#1F60A4",
+      "50": "#4378BF",
+      "60": "#6192DC",
+      "70": "#7EACF8",
+      "80": "#ABC7FF",
+      "87": "#CADAFF",
+      "90": "#D7E2FF",
+      "92": "#DFE8FF",
+      "94": "#E7EEFF",
+      "95": "#EBF1FF",
+      "96": "#EFF3FF",
+      "98": "#F7F9FF",
+      "99": "#FBFCFF",
+      "100": "#FFFFFF"
+    }
+  },
+  "modes": {
+    "light": {
+      "color": {
+        "primary": "#305CAE",
+        "onPrimary": "#FFFFFF",
+        "primaryContainer": "#DCE1FF",
+        "onPrimaryContainer": "#001A40",
+        "secondary": "#4F6075",
+        "onSecondary": "#FFFFFF",
+        "secondaryContainer": "#D2E4FD",
+        "onSecondaryContainer": "#081D2F",
+        "tertiary": "#9F411F",
+        "onTertiary": "#FFFFFF",
+        "tertiaryContainer": "#FFDBCD",
+        "onTertiaryContainer": "#321200",
+        "error": "#B52527",
+        "onError": "#FFFFFF",
+        "errorContainer": "#FFDAD4",
+        "onErrorContainer": "#3C0800",
+        "success": "#196C3F",
+        "onSuccess": "#FFFFFF",
+        "successContainer": "#A4F4BF",
+        "onSuccessContainer": "#00210D",
+        "warning": "#855400",
+        "onWarning": "#FFFFFF",
+        "warningContainer": "#FFDDB8",
+        "onWarningContainer": "#281900",
+        "info": "#1F60A4",
+        "onInfo": "#FFFFFF",
+        "infoContainer": "#D7E2FF",
+        "onInfoContainer": "#001C39",
+        "background": "#F8F9FF",
+        "onBackground": "#1A1B21",
+        "surface": "#F8F9FF",
+        "onSurface": "#1A1B21",
+        "surfaceVariant": "#DFE2F3",
+        "onSurfaceVariant": "#444654",
+        "surfaceDim": "#D9D9E1",
+        "surfaceBright": "#F8F9FF",
+        "surfaceContainerLowest": "#FFFFFF",
+        "surfaceContainerLow": "#F2F3FB",
+        "surfaceContainer": "#ECEDF5",
+        "surfaceContainerHigh": "#E7E8EF",
+        "surfaceContainerHighest": "#E1E2EA",
+        "surfaceTint": "#305CAE",
+        "inverseSurface": "#2F3036",
+        "inverseOnSurface": "#EFF0F8",
+        "inversePrimary": "#B7C4FF",
+        "outline": "#747686",
+        "outlineVariant": "#C3C6D6",
+        "scrim": "#000000",
+        "shadow": "#000000"
+      },
+      "components": {
+        "button": {
+          "height": 40,
+          "minWidth": 64,
+          "paddingHorizontal": 24,
+          "paddingHorizontalWithIcon": 16,
+          "gap": 8,
+          "iconSize": 18,
+          "label": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 600,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.1
+          },
+          "focusRing": {
+            "width": 3,
+            "color": "#4F6075",
+            "offset": 2
+          },
+          "corner": 12,
+          "variants": {
+            "filled": {
+              "container": "#305CAE",
+              "content": "#FFFFFF",
+              "outline": null
+            },
+            "tonal": {
+              "container": "#D2E4FD",
+              "content": "#081D2F",
+              "outline": null
+            },
+            "outlined": {
+              "container": null,
+              "content": "#305CAE",
+              "outline": "#747686"
+            },
+            "text": {
+              "container": null,
+              "content": "#305CAE",
+              "outline": null
+            },
+            "elevated": {
+              "container": "#F2F3FB",
+              "content": "#305CAE",
+              "outline": null,
+              "elevation": "level1"
+            }
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "disabled"
+          ],
+          "treatment": {
+            "shape": "rounded"
+          }
+        },
+        "iconButton": {
+          "size": 40,
+          "iconSize": 24,
+          "corner": 999,
+          "variants": {
+            "standard": {
+              "container": null,
+              "content": "#444654",
+              "outline": null
+            },
+            "filled": {
+              "container": "#305CAE",
+              "content": "#FFFFFF",
+              "outline": null
+            },
+            "tonal": {
+              "container": "#D2E4FD",
+              "content": "#081D2F",
+              "outline": null
+            },
+            "outlined": {
+              "container": null,
+              "content": "#444654",
+              "outline": "#747686"
+            }
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "disabled",
+            "selected"
+          ],
+          "treatment": {
+            "shape": "circle"
+          }
+        },
+        "textField": {
+          "height": 56,
+          "paddingHorizontal": 16,
+          "label": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 12,
+            "lineHeight": 16,
+            "tracking": 0.4
+          },
+          "input": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 16,
+            "lineHeight": 24,
+            "tracking": 0.15
+          },
+          "supporting": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 12,
+            "lineHeight": 16,
+            "tracking": 0.4
+          },
+          "corner": 4,
+          "variants": {
+            "outlined": {
+              "container": null,
+              "outline": "#747686",
+              "outlineFocused": "#305CAE",
+              "outlineError": "#B52527"
+            },
+            "filled": {
+              "container": "#E1E2EA",
+              "outline": "#444654",
+              "outlineFocused": "#305CAE",
+              "outlineError": "#B52527"
+            }
+          },
+          "colors": {
+            "inputText": "#1A1B21",
+            "labelText": "#444654",
+            "labelFocused": "#305CAE",
+            "supportingText": "#444654",
+            "errorText": "#B52527",
+            "cursor": "#305CAE"
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "error",
+            "disabled"
+          ],
+          "variant": "outlined",
+          "treatment": {
+            "style": "outlined",
+            "shape": "soft"
+          }
+        },
+        "checkbox": {
+          "boxSize": 18,
+          "touchTarget": 48,
+          "corner": 4,
+          "colors": {
+            "checkedContainer": "#305CAE",
+            "checkmark": "#FFFFFF",
+            "uncheckedOutline": "#444654",
+            "errorContainer": "#B52527"
+          },
+          "states": [
+            "unchecked",
+            "checked",
+            "indeterminate",
+            "error",
+            "disabled"
+          ],
+          "treatment": {}
+        },
+        "radio": {
+          "size": 20,
+          "touchTarget": 48,
+          "colors": {
+            "selected": "#305CAE",
+            "unselected": "#444654"
+          },
+          "states": [
+            "unselected",
+            "selected",
+            "disabled"
+          ],
+          "treatment": {}
+        },
+        "switch": {
+          "trackWidth": 52,
+          "trackHeight": 32,
+          "touchTarget": 48,
+          "corner": 999,
+          "colors": {
+            "trackOn": "#305CAE",
+            "handleOn": "#FFFFFF",
+            "trackOff": "#E1E2EA",
+            "handleOff": "#747686",
+            "outlineOff": "#747686"
+          },
+          "states": [
+            "off",
+            "on",
+            "disabled"
+          ],
+          "treatment": {}
+        },
+        "chip": {
+          "height": 32,
+          "paddingHorizontal": 12,
+          "label": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 600,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.1
+          },
+          "corner": 8,
+          "variants": {
+            "assist": {
+              "container": null,
+              "content": "#1A1B21",
+              "outline": "#747686"
+            },
+            "filter": {
+              "container": null,
+              "content": "#444654",
+              "outline": "#747686",
+              "selectedContainer": "#D2E4FD",
+              "selectedContent": "#081D2F"
+            },
+            "input": {
+              "container": null,
+              "content": "#444654",
+              "outline": "#747686"
+            }
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "selected",
+            "disabled"
+          ],
+          "treatment": {
+            "shape": "rounded"
+          }
+        },
+        "card": {
+          "padding": 16,
+          "corner": 12,
+          "variants": {
+            "elevated": {
+              "container": "#F2F3FB",
+              "outline": null,
+              "elevation": "level1"
+            },
+            "filled": {
+              "container": "#E1E2EA",
+              "outline": null,
+              "elevation": "level0"
+            },
+            "outlined": {
+              "container": "#F8F9FF",
+              "outline": "#C3C6D6",
+              "elevation": "level0"
+            }
+          },
+          "colors": {
+            "title": "#1A1B21",
+            "body": "#444654"
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "disabled"
+          ],
+          "variant": "filled",
+          "treatment": {
+            "style": "filled",
+            "shape": "rounded"
+          }
+        },
+        "listItem": {
+          "heightOneLine": 56,
+          "heightTwoLine": 72,
+          "heightThreeLine": 88,
+          "paddingHorizontal": 16,
+          "gap": 16,
+          "headline": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 16,
+            "lineHeight": 24,
+            "tracking": 0.15
+          },
+          "supporting": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.25
+          },
+          "colors": {
+            "container": "#F8F9FF",
+            "headline": "#1A1B21",
+            "supporting": "#444654",
+            "leadingIcon": "#444654",
+            "divider": "#C3C6D6"
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "disabled",
+            "selected"
+          ],
+          "divider": "none",
+          "treatment": {
+            "divider": "none"
+          }
+        },
+        "topAppBar": {
+          "height": 64,
+          "title": {
+            "family": "Manrope",
+            "familyRole": "brand",
+            "weight": 600,
+            "size": 22,
+            "lineHeight": 28,
+            "tracking": 0
+          },
+          "colors": {
+            "container": "#F8F9FF",
+            "scrolledContainer": "#ECEDF5",
+            "title": "#1A1B21",
+            "icon": "#444654"
+          },
+          "alignment": "start",
+          "treatment": {
+            "alignment": "start"
+          }
+        },
+        "navigationBar": {
+          "height": 80,
+          "indicatorWidth": 64,
+          "indicatorHeight": 32,
+          "label": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 600,
+            "size": 12,
+            "lineHeight": 16,
+            "tracking": 0.5
+          },
+          "colors": {
+            "container": "#ECEDF5",
+            "indicator": "#D2E4FD",
+            "activeIcon": "#081D2F",
+            "activeLabel": "#1A1B21",
+            "inactiveIcon": "#444654",
+            "inactiveLabel": "#444654"
+          },
+          "states": [
+            "active",
+            "inactive",
+            "pressed",
+            "focused"
+          ],
+          "indicator": "pill",
+          "indicatorCorner": 999,
+          "treatment": {
+            "indicator": "pill"
+          }
+        },
+        "dialog": {
+          "corner": 28,
+          "padding": 24,
+          "title": {
+            "family": "Manrope",
+            "familyRole": "brand",
+            "weight": 600,
+            "size": 24,
+            "lineHeight": 32,
+            "tracking": 0
+          },
+          "body": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.25
+          },
+          "colors": {
+            "container": "#E7E8EF",
+            "title": "#1A1B21",
+            "body": "#444654",
+            "scrim": "#000000"
+          },
+          "treatment": {}
+        },
+        "snackbar": {
+          "corner": 4,
+          "text": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.25
+          },
+          "colors": {
+            "container": "#2F3036",
+            "text": "#EFF0F8",
+            "action": "#B7C4FF"
+          },
+          "treatment": {}
+        }
+      }
+    },
+    "dark": {
+      "color": {
+        "primary": "#B7C4FF",
+        "onPrimary": "#002F67",
+        "primaryContainer": "#004491",
+        "onPrimaryContainer": "#DCE1FF",
+        "secondary": "#B6C8E1",
+        "onSecondary": "#203245",
+        "secondaryContainer": "#37485D",
+        "onSecondaryContainer": "#D2E4FD",
+        "tertiary": "#FFB599",
+        "onTertiary": "#5B1A00",
+        "tertiaryContainer": "#812807",
+        "onTertiaryContainer": "#FFDBCD",
+        "error": "#FFB4A8",
+        "onError": "#690009",
+        "errorContainer": "#930014",
+        "onErrorContainer": "#FFDAD4",
+        "success": "#88D7A3",
+        "onSuccess": "#00391C",
+        "successContainer": "#00522B",
+        "onSuccessContainer": "#A4F4BF",
+        "warning": "#FEB960",
+        "onWarning": "#462B00",
+        "warningContainer": "#653E00",
+        "onWarningContainer": "#FFDDB8",
+        "info": "#ABC7FF",
+        "onInfo": "#00315C",
+        "infoContainer": "#004882",
+        "onInfoContainer": "#D7E2FF",
+        "background": "#121319",
+        "onBackground": "#E1E2EA",
+        "surface": "#121319",
+        "onSurface": "#E1E2EA",
+        "surfaceVariant": "#444654",
+        "onSurfaceVariant": "#C3C6D6",
+        "surfaceDim": "#121319",
+        "surfaceBright": "#38393F",
+        "surfaceContainerLowest": "#0D0E15",
+        "surfaceContainerLow": "#1A1B21",
+        "surfaceContainer": "#1E1F25",
+        "surfaceContainerHigh": "#292A2F",
+        "surfaceContainerHighest": "#34343A",
+        "surfaceTint": "#B7C4FF",
+        "inverseSurface": "#E1E2EA",
+        "inverseOnSurface": "#2F3036",
+        "inversePrimary": "#305CAE",
+        "outline": "#8E90A0",
+        "outlineVariant": "#444654",
+        "scrim": "#000000",
+        "shadow": "#000000"
+      },
+      "components": {
+        "button": {
+          "height": 40,
+          "minWidth": 64,
+          "paddingHorizontal": 24,
+          "paddingHorizontalWithIcon": 16,
+          "gap": 8,
+          "iconSize": 18,
+          "label": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 600,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.1
+          },
+          "focusRing": {
+            "width": 3,
+            "color": "#B6C8E1",
+            "offset": 2
+          },
+          "corner": 12,
+          "variants": {
+            "filled": {
+              "container": "#B7C4FF",
+              "content": "#002F67",
+              "outline": null
+            },
+            "tonal": {
+              "container": "#37485D",
+              "content": "#D2E4FD",
+              "outline": null
+            },
+            "outlined": {
+              "container": null,
+              "content": "#B7C4FF",
+              "outline": "#8E90A0"
+            },
+            "text": {
+              "container": null,
+              "content": "#B7C4FF",
+              "outline": null
+            },
+            "elevated": {
+              "container": "#1A1B21",
+              "content": "#B7C4FF",
+              "outline": null,
+              "elevation": "level1"
+            }
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "disabled"
+          ],
+          "treatment": {
+            "shape": "rounded"
+          }
+        },
+        "iconButton": {
+          "size": 40,
+          "iconSize": 24,
+          "corner": 999,
+          "variants": {
+            "standard": {
+              "container": null,
+              "content": "#C3C6D6",
+              "outline": null
+            },
+            "filled": {
+              "container": "#B7C4FF",
+              "content": "#002F67",
+              "outline": null
+            },
+            "tonal": {
+              "container": "#37485D",
+              "content": "#D2E4FD",
+              "outline": null
+            },
+            "outlined": {
+              "container": null,
+              "content": "#C3C6D6",
+              "outline": "#8E90A0"
+            }
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "disabled",
+            "selected"
+          ],
+          "treatment": {
+            "shape": "circle"
+          }
+        },
+        "textField": {
+          "height": 56,
+          "paddingHorizontal": 16,
+          "label": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 12,
+            "lineHeight": 16,
+            "tracking": 0.4
+          },
+          "input": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 16,
+            "lineHeight": 24,
+            "tracking": 0.15
+          },
+          "supporting": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 12,
+            "lineHeight": 16,
+            "tracking": 0.4
+          },
+          "corner": 4,
+          "variants": {
+            "outlined": {
+              "container": null,
+              "outline": "#8E90A0",
+              "outlineFocused": "#B7C4FF",
+              "outlineError": "#FFB4A8"
+            },
+            "filled": {
+              "container": "#34343A",
+              "outline": "#C3C6D6",
+              "outlineFocused": "#B7C4FF",
+              "outlineError": "#FFB4A8"
+            }
+          },
+          "colors": {
+            "inputText": "#E1E2EA",
+            "labelText": "#C3C6D6",
+            "labelFocused": "#B7C4FF",
+            "supportingText": "#C3C6D6",
+            "errorText": "#FFB4A8",
+            "cursor": "#B7C4FF"
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "error",
+            "disabled"
+          ],
+          "variant": "outlined",
+          "treatment": {
+            "style": "outlined",
+            "shape": "soft"
+          }
+        },
+        "checkbox": {
+          "boxSize": 18,
+          "touchTarget": 48,
+          "corner": 4,
+          "colors": {
+            "checkedContainer": "#B7C4FF",
+            "checkmark": "#002F67",
+            "uncheckedOutline": "#C3C6D6",
+            "errorContainer": "#FFB4A8"
+          },
+          "states": [
+            "unchecked",
+            "checked",
+            "indeterminate",
+            "error",
+            "disabled"
+          ],
+          "treatment": {}
+        },
+        "radio": {
+          "size": 20,
+          "touchTarget": 48,
+          "colors": {
+            "selected": "#B7C4FF",
+            "unselected": "#C3C6D6"
+          },
+          "states": [
+            "unselected",
+            "selected",
+            "disabled"
+          ],
+          "treatment": {}
+        },
+        "switch": {
+          "trackWidth": 52,
+          "trackHeight": 32,
+          "touchTarget": 48,
+          "corner": 999,
+          "colors": {
+            "trackOn": "#B7C4FF",
+            "handleOn": "#002F67",
+            "trackOff": "#34343A",
+            "handleOff": "#8E90A0",
+            "outlineOff": "#8E90A0"
+          },
+          "states": [
+            "off",
+            "on",
+            "disabled"
+          ],
+          "treatment": {}
+        },
+        "chip": {
+          "height": 32,
+          "paddingHorizontal": 12,
+          "label": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 600,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.1
+          },
+          "corner": 8,
+          "variants": {
+            "assist": {
+              "container": null,
+              "content": "#E1E2EA",
+              "outline": "#8E90A0"
+            },
+            "filter": {
+              "container": null,
+              "content": "#C3C6D6",
+              "outline": "#8E90A0",
+              "selectedContainer": "#37485D",
+              "selectedContent": "#D2E4FD"
+            },
+            "input": {
+              "container": null,
+              "content": "#C3C6D6",
+              "outline": "#8E90A0"
+            }
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "selected",
+            "disabled"
+          ],
+          "treatment": {
+            "shape": "rounded"
+          }
+        },
+        "card": {
+          "padding": 16,
+          "corner": 12,
+          "variants": {
+            "elevated": {
+              "container": "#1A1B21",
+              "outline": null,
+              "elevation": "level1"
+            },
+            "filled": {
+              "container": "#34343A",
+              "outline": null,
+              "elevation": "level0"
+            },
+            "outlined": {
+              "container": "#121319",
+              "outline": "#444654",
+              "elevation": "level0"
+            }
+          },
+          "colors": {
+            "title": "#E1E2EA",
+            "body": "#C3C6D6"
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "disabled"
+          ],
+          "variant": "filled",
+          "treatment": {
+            "style": "filled",
+            "shape": "rounded"
+          }
+        },
+        "listItem": {
+          "heightOneLine": 56,
+          "heightTwoLine": 72,
+          "heightThreeLine": 88,
+          "paddingHorizontal": 16,
+          "gap": 16,
+          "headline": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 16,
+            "lineHeight": 24,
+            "tracking": 0.15
+          },
+          "supporting": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.25
+          },
+          "colors": {
+            "container": "#121319",
+            "headline": "#E1E2EA",
+            "supporting": "#C3C6D6",
+            "leadingIcon": "#C3C6D6",
+            "divider": "#444654"
+          },
+          "states": [
+            "enabled",
+            "hovered",
+            "focused",
+            "pressed",
+            "disabled",
+            "selected"
+          ],
+          "divider": "none",
+          "treatment": {
+            "divider": "none"
+          }
+        },
+        "topAppBar": {
+          "height": 64,
+          "title": {
+            "family": "Manrope",
+            "familyRole": "brand",
+            "weight": 600,
+            "size": 22,
+            "lineHeight": 28,
+            "tracking": 0
+          },
+          "colors": {
+            "container": "#121319",
+            "scrolledContainer": "#1E1F25",
+            "title": "#E1E2EA",
+            "icon": "#C3C6D6"
+          },
+          "alignment": "start",
+          "treatment": {
+            "alignment": "start"
+          }
+        },
+        "navigationBar": {
+          "height": 80,
+          "indicatorWidth": 64,
+          "indicatorHeight": 32,
+          "label": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 600,
+            "size": 12,
+            "lineHeight": 16,
+            "tracking": 0.5
+          },
+          "colors": {
+            "container": "#1E1F25",
+            "indicator": "#37485D",
+            "activeIcon": "#D2E4FD",
+            "activeLabel": "#E1E2EA",
+            "inactiveIcon": "#C3C6D6",
+            "inactiveLabel": "#C3C6D6"
+          },
+          "states": [
+            "active",
+            "inactive",
+            "pressed",
+            "focused"
+          ],
+          "indicator": "pill",
+          "indicatorCorner": 999,
+          "treatment": {
+            "indicator": "pill"
+          }
+        },
+        "dialog": {
+          "corner": 28,
+          "padding": 24,
+          "title": {
+            "family": "Manrope",
+            "familyRole": "brand",
+            "weight": 600,
+            "size": 24,
+            "lineHeight": 32,
+            "tracking": 0
+          },
+          "body": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.25
+          },
+          "colors": {
+            "container": "#292A2F",
+            "title": "#E1E2EA",
+            "body": "#C3C6D6",
+            "scrim": "#000000"
+          },
+          "treatment": {}
+        },
+        "snackbar": {
+          "corner": 4,
+          "text": {
+            "family": "Inter",
+            "familyRole": "plain",
+            "weight": 400,
+            "size": 14,
+            "lineHeight": 20,
+            "tracking": 0.25
+          },
+          "colors": {
+            "container": "#E1E2EA",
+            "text": "#2F3036",
+            "action": "#305CAE"
+          },
+          "treatment": {}
+        }
+      }
+    }
+  },
+  "typography": {
+    "displayLarge": {
+      "family": "Manrope",
+      "familyRole": "brand",
+      "weight": 700,
+      "size": 56,
+      "lineHeight": 64,
+      "tracking": -0.25
+    },
+    "displayMedium": {
+      "family": "Manrope",
+      "familyRole": "brand",
+      "weight": 700,
+      "size": 44,
+      "lineHeight": 52,
+      "tracking": 0
+    },
+    "displaySmall": {
+      "family": "Manrope",
+      "familyRole": "brand",
+      "weight": 700,
+      "size": 36,
+      "lineHeight": 44,
+      "tracking": 0
+    },
+    "headlineLarge": {
+      "family": "Manrope",
+      "familyRole": "brand",
+      "weight": 600,
+      "size": 32,
+      "lineHeight": 40,
+      "tracking": 0
+    },
+    "headlineMedium": {
+      "family": "Manrope",
+      "familyRole": "brand",
+      "weight": 600,
+      "size": 28,
+      "lineHeight": 36,
+      "tracking": 0
+    },
+    "headlineSmall": {
+      "family": "Manrope",
+      "familyRole": "brand",
+      "weight": 600,
+      "size": 24,
+      "lineHeight": 32,
+      "tracking": 0
+    },
+    "titleLarge": {
+      "family": "Manrope",
+      "familyRole": "brand",
+      "weight": 600,
+      "size": 22,
+      "lineHeight": 28,
+      "tracking": 0
+    },
+    "titleMedium": {
+      "family": "Inter",
+      "familyRole": "plain",
+      "weight": 600,
+      "size": 16,
+      "lineHeight": 24,
+      "tracking": 0.15
+    },
+    "titleSmall": {
+      "family": "Inter",
+      "familyRole": "plain",
+      "weight": 600,
+      "size": 14,
+      "lineHeight": 20,
+      "tracking": 0.1
+    },
+    "bodyLarge": {
+      "family": "Inter",
+      "familyRole": "plain",
+      "weight": 400,
+      "size": 16,
+      "lineHeight": 24,
+      "tracking": 0.15
+    },
+    "bodyMedium": {
+      "family": "Inter",
+      "familyRole": "plain",
+      "weight": 400,
+      "size": 14,
+      "lineHeight": 20,
+      "tracking": 0.25
+    },
+    "bodySmall": {
+      "family": "Inter",
+      "familyRole": "plain",
+      "weight": 400,
+      "size": 12,
+      "lineHeight": 16,
+      "tracking": 0.4
+    },
+    "labelLarge": {
+      "family": "Inter",
+      "familyRole": "plain",
+      "weight": 600,
+      "size": 14,
+      "lineHeight": 20,
+      "tracking": 0.1
+    },
+    "labelMedium": {
+      "family": "Inter",
+      "familyRole": "plain",
+      "weight": 600,
+      "size": 12,
+      "lineHeight": 16,
+      "tracking": 0.5
+    },
+    "labelSmall": {
+      "family": "Inter",
+      "familyRole": "plain",
+      "weight": 600,
+      "size": 11,
+      "lineHeight": 16,
+      "tracking": 0.5
+    }
+  },
+  "spacing": {
+    "inset": {
+      "xs": 4,
+      "sm": 8,
+      "md": 16,
+      "lg": 24
+    },
+    "gap": {
+      "xs": 4,
+      "sm": 8,
+      "md": 12,
+      "lg": 16,
+      "xl": 24
+    },
+    "screenMargin": {
+      "compact": 16,
+      "medium": 24,
+      "expanded": 24
+    },
+    "section": 32
+  },
+  "shape": {
+    "corner": {
+      "none": 0,
+      "xs": 4,
+      "sm": 8,
+      "md": 12,
+      "lg": 16,
+      "xl": 28,
+      "full": 999
+    }
+  },
+  "elevation": {
+    "level0": {
+      "surface": "surface",
+      "shadow": 0
+    },
+    "level1": {
+      "surface": "surfaceContainerLow",
+      "shadow": 1
+    },
+    "level2": {
+      "surface": "surfaceContainer",
+      "shadow": 3
+    },
+    "level3": {
+      "surface": "surfaceContainerHigh",
+      "shadow": 6
+    },
+    "level4": {
+      "surface": "surfaceContainerHigh",
+      "shadow": 8
+    },
+    "level5": {
+      "surface": "surfaceContainerHighest",
+      "shadow": 12
+    }
+  },
+  "motion": {
+    "enterScreen": {
+      "duration": 400,
+      "easing": [
+        0.05,
+        0.7,
+        0.1,
+        1.0
+      ]
+    },
+    "exitScreen": {
+      "duration": 200,
+      "easing": [
+        0.3,
+        0.0,
+        0.8,
+        0.15
+      ]
+    },
+    "expand": {
+      "duration": 300,
+      "easing": [
+        0.2,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "collapse": {
+      "duration": 200,
+      "easing": [
+        0.3,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    "stateChange": {
+      "duration": 150,
+      "easing": [
+        0.2,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "fade": {
+      "duration": 100,
+      "easing": [
+        0.2,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "state": {
+    "hover": 0.08,
+    "focus": 0.1,
+    "pressed": 0.1,
+    "dragged": 0.16,
+    "disabledContent": 0.38,
+    "disabledContainer": 0.12
+  }
+}

@@ -59,7 +59,7 @@ phases:
     inputs: [00-intake/product-brief.md, 01-discovery/screens.yaml, 02-spec/spec.yaml, 02-spec/functional-spec.md]
     outputs:
       - {path: 03-design/brand-brief.md,   format: markdown, template: 03-design/brand-brief.md}
-      - {path: 03-design/tokens.json,      format: json,     schema: tokens,     template: 03-design/tokens.json}
+      - {path: 03-design/theme.json,       format: json,     schema: theme,      template: 03-design/theme.json}
       - {path: 03-design/design-map.yaml,  format: yaml,     schema: design-map, template: 03-design/design-map.yaml}
       - {path: 03-design/screens/,         format: dir,      template: 03-design/screens/}
 
@@ -67,7 +67,7 @@ phases:
     name: Architecture, plan & test cases
     gate: G3
     depends_on: [P2, P3]
-    inputs: [02-spec/spec.yaml, 02-spec/functional-spec.md, 03-design/tokens.json, 03-design/design-map.yaml]
+    inputs: [02-spec/spec.yaml, 02-spec/functional-spec.md, 03-design/theme.json, 03-design/design-map.yaml]
     outputs:
       - {path: 04-architecture/architecture.md, format: markdown, template: 04-architecture/architecture.md}
       - {path: 04-architecture/backlog.yaml,    format: yaml,     schema: backlog,   template: 04-architecture/backlog.yaml}
@@ -77,7 +77,7 @@ phases:
     name: Implementation
     gate: null            # reviewed at G4 together with P6
     depends_on: [P4]
-    inputs: [02-spec/spec.yaml, 03-design/tokens.json, 03-design/design-map.yaml, 04-architecture/architecture.md, 04-architecture/backlog.yaml, 04-architecture/test-plan.yaml]
+    inputs: [02-spec/spec.yaml, 03-design/theme.json, 03-design/design-map.yaml, 04-architecture/architecture.md, 04-architecture/backlog.yaml, 04-architecture/test-plan.yaml]
     outputs:
       - {path: app/,                                format: dir}   # from foundation/android-starter
       - {path: 05-implementation/task-status.yaml,  format: yaml, schema: task-status, template: 05-implementation/task-status.yaml}

@@ -59,3 +59,7 @@ __pycache__/
 
 # ── Local Python env (tools/validation) ──
 .venv/
+
+# Generated design-token snapshots are reviewed artifacts (dstokens.py build)
+!foundation/design-system/tokens/build/
+!foundation/design-system/tokens/build/**

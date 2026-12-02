@@ -1,0 +1,170 @@
+{
+  "$description": "Component tokens: reference semantic tokens only. `$treatments` are theme-selectable options (theme.components.<component>.<treatment>) that swap a few tokens, so products get distinct component styles without forking the library. Sizes marked `$density` shift by theme densityStep * 4dp (visual height only; touch targets stay >= size.touchTarget). States: hover/focus/pressed draw a state layer in the content color at semantic state opacity; disabled uses onSurface at disabled opacities.",
+  "button": {
+    "height": {"$value": 40, "$density": true},
+    "minWidth": 64,
+    "paddingHorizontal": "{space.7}",
+    "paddingHorizontalWithIcon": "{space.5}",
+    "gap": "{space.3}",
+    "iconSize": "{size.icon.sm}",
+    "label": "{typography.labelLarge}",
+    "focusRing": {"width": "{size.stroke.focus}", "color": "{color.secondary}", "offset": 2},
+    "corner": "{shape.corner.md}",
+    "$treatments": {
+      "shape": {"default": "rounded", "options": {
+        "pill":    {"corner": "{shape.corner.full}"},
+        "rounded": {"corner": "{shape.corner.md}"},
+        "square":  {"corner": "{shape.corner.xs}"}}}
+    },
+    "variants": {
+      "filled":   {"container": "{color.primary}",              "content": "{color.onPrimary}",            "outline": null},
+      "tonal":    {"container": "{color.secondaryContainer}",   "content": "{color.onSecondaryContainer}", "outline": null},
+      "outlined": {"container": null,                           "content": "{color.primary}",              "outline": "{color.outline}"},
+      "text":     {"container": null,                           "content": "{color.primary}",              "outline": null},
+      "elevated": {"container": "{color.surfaceContainerLow}",  "content": "{color.primary}",              "outline": null, "elevation": "level1"}
+    },
+    "states": ["enabled", "hovered", "focused", "pressed", "disabled"]
+  },
+  "iconButton": {
+    "size": {"$value": 40, "$density": true},
+    "iconSize": "{size.icon.md}",
+    "corner": "{shape.corner.full}",
+    "$treatments": {
+      "shape": {"default": "circle", "options": {
+        "circle":  {"corner": "{shape.corner.full}"},
+        "rounded": {"corner": "{shape.corner.md}"}}}
+    },
+    "variants": {
+      "standard": {"container": null,                         "content": "{color.onSurfaceVariant}", "outline": null},
+      "filled":   {"container": "{color.primary}",            "content": "{color.onPrimary}",        "outline": null},
+      "tonal":    {"container": "{color.secondaryContainer}", "content": "{color.onSecondaryContainer}", "outline": null},
+      "outlined": {"container": null,                         "content": "{color.onSurfaceVariant}", "outline": "{color.outline}"}
+    },
+    "states": ["enabled", "hovered", "focused", "pressed", "disabled", "selected"]
+  },
+  "textField": {
+    "height": {"$value": 56, "$density": true},
+    "paddingHorizontal": "{space.5}",
+    "label": "{typography.bodySmall}",
+    "input": "{typography.bodyLarge}",
+    "supporting": "{typography.bodySmall}",
+    "corner": "{shape.corner.xs}",
+    "$treatments": {
+      "style": {"default": "outlined", "options": {
+        "outlined": {"variant": "outlined"},
+        "filled":   {"variant": "filled"}}},
+      "shape": {"default": "soft", "options": {
+        "soft":    {"corner": "{shape.corner.xs}"},
+        "rounded": {"corner": "{shape.corner.md}"}}}
+    },
+    "variants": {
+      "outlined": {"container": null,                              "outline": "{color.outline}", "outlineFocused": "{color.primary}", "outlineError": "{color.error}"},
+      "filled":   {"container": "{color.surfaceContainerHighest}", "outline": "{color.onSurfaceVariant}", "outlineFocused": "{color.primary}", "outlineError": "{color.error}"}
+    },
+    "colors": {"inputText": "{color.onSurface}", "labelText": "{color.onSurfaceVariant}", "labelFocused": "{color.primary}",
+               "supportingText": "{color.onSurfaceVariant}", "errorText": "{color.error}", "cursor": "{color.primary}"},
+    "states": ["enabled", "hovered", "focused", "error", "disabled"]
+  },
+  "checkbox": {
+    "boxSize": 18, "touchTarget": "{size.touchTarget}", "corner": "{shape.corner.xs}",
+    "colors": {"checkedContainer": "{color.primary}", "checkmark": "{color.onPrimary}", "uncheckedOutline": "{color.onSurfaceVariant}", "errorContainer": "{color.error}"},
+    "states": ["unchecked", "checked", "indeterminate", "error", "disabled"]
+  },
+  "radio": {
+    "size": 20, "touchTarget": "{size.touchTarget}",
+    "colors": {"selected": "{color.primary}", "unselected": "{color.onSurfaceVariant}"},
+    "states": ["unselected", "selected", "disabled"]
+  },
+  "switch": {
+    "trackWidth": 52, "trackHeight": 32, "touchTarget": "{size.touchTarget}", "corner": "{shape.corner.full}",
+    "colors": {"trackOn": "{color.primary}", "handleOn": "{color.onPrimary}", "trackOff": "{color.surfaceContainerHighest}",
+               "handleOff": "{color.outline}", "outlineOff": "{color.outline}"},
+    "states": ["off", "on", "disabled"]
+  },
+  "chip": {
+    "height": {"$value": 32, "$density": true},
+    "paddingHorizontal": "{space.4}",
+    "label": "{typography.labelLarge}",
+    "corner": "{shape.corner.sm}",
+    "$treatments": {
+      "shape": {"default": "rounded", "options": {
+        "rounded": {"corner": "{shape.corner.sm}"},
+        "pill":    {"corner": "{shape.corner.full}"}}}
+    },
+    "variants": {
+      "assist": {"container": null, "content": "{color.onSurface}", "outline": "{color.outline}"},
+      "filter": {"container": null, "content": "{color.onSurfaceVariant}", "outline": "{color.outline}",
+                 "selectedContainer": "{color.secondaryContainer}", "selectedContent": "{color.onSecondaryContainer}"},
+      "input":  {"container": null, "content": "{color.onSurfaceVariant}", "outline": "{color.outline}"}
+    },
+    "states": ["enabled", "hovered", "focused", "pressed", "selected", "disabled"]
+  },
+  "card": {
+    "padding": "{spacing.inset.md}",
+    "corner": "{shape.corner.md}",
+    "$treatments": {
+      "style": {"default": "filled", "options": {
+        "elevated": {"variant": "elevated"},
+        "filled":   {"variant": "filled"},
+        "outlined": {"variant": "outlined"}}},
+      "shape": {"default": "rounded", "options": {
+        "rounded": {"corner": "{shape.corner.md}"},
+        "large":   {"corner": "{shape.corner.lg}"},
+        "square":  {"corner": "{shape.corner.xs}"}}}
+    },
+    "variants": {
+      "elevated": {"container": "{color.surfaceContainerLow}",     "outline": null,                     "elevation": "level1"},
+      "filled":   {"container": "{color.surfaceContainerHighest}", "outline": null,                     "elevation": "level0"},
+      "outlined": {"container": "{color.surface}",                 "outline": "{color.outlineVariant}", "elevation": "level0"}
+    },
+    "colors": {"title": "{color.onSurface}", "body": "{color.onSurfaceVariant}"},
+    "states": ["enabled", "hovered", "focused", "pressed", "disabled"]
+  },
+  "listItem": {
+    "heightOneLine": {"$value": 56, "$density": true},
+    "heightTwoLine": {"$value": 72, "$density": true},
+    "heightThreeLine": {"$value": 88, "$density": true},
+    "paddingHorizontal": "{space.5}",
+    "gap": "{space.5}",
+    "headline": "{typography.bodyLarge}",
+    "supporting": "{typography.bodyMedium}",
+    "colors": {"container": "{color.surface}", "headline": "{color.onSurface}", "supporting": "{color.onSurfaceVariant}",
+               "leadingIcon": "{color.onSurfaceVariant}", "divider": "{color.outlineVariant}"},
+    "$treatments": {
+      "divider": {"default": "none", "options": {"none": {"divider": "none"}, "inset": {"divider": "inset"}, "full": {"divider": "full"}}}
+    },
+    "states": ["enabled", "hovered", "focused", "pressed", "disabled", "selected"]
+  },
+  "topAppBar": {
+    "height": 64,
+    "title": "{typography.titleLarge}",
+    "colors": {"container": "{color.surface}", "scrolledContainer": "{color.surfaceContainer}", "title": "{color.onSurface}", "icon": "{color.onSurfaceVariant}"},
+    "$treatments": {
+      "alignment": {"default": "start", "options": {"start": {"alignment": "start"}, "center": {"alignment": "center"}}}
+    }
+  },
+  "navigationBar": {
+    "height": 80,
+    "indicatorWidth": 64, "indicatorHeight": 32,
+    "label": "{typography.labelMedium}",
+    "colors": {"container": "{color.surfaceContainer}", "indicator": "{color.secondaryContainer}",
+               "activeIcon": "{color.onSecondaryContainer}", "activeLabel": "{color.onSurface}",
+               "inactiveIcon": "{color.onSurfaceVariant}", "inactiveLabel": "{color.onSurfaceVariant}"},
+    "$treatments": {
+      "indicator": {"default": "pill", "options": {
+        "pill":     {"indicator": "pill", "indicatorCorner": "{shape.corner.full}"},
+        "rounded":  {"indicator": "rounded", "indicatorCorner": "{shape.corner.sm}"},
+        "underline":{"indicator": "underline", "indicatorCorner": "{shape.corner.none}"}}}
+    },
+    "states": ["active", "inactive", "pressed", "focused"]
+  },
+  "dialog": {
+    "corner": "{shape.corner.xl}", "padding": "{space.7}",
+    "title": "{typography.headlineSmall}", "body": "{typography.bodyMedium}",
+    "colors": {"container": "{color.surfaceContainerHigh}", "title": "{color.onSurface}", "body": "{color.onSurfaceVariant}", "scrim": "{color.scrim}"}
+  },
+  "snackbar": {
+    "corner": "{shape.corner.xs}", "text": "{typography.bodyMedium}",
+    "colors": {"container": "{color.inverseSurface}", "text": "{color.inverseOnSurface}", "action": "{color.inversePrimary}"}
+  }
+}

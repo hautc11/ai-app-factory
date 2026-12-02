@@ -4,7 +4,7 @@ The Desktop Bridge is the factory's only Figma integration (decision: `tools/fig
 
 | Field | Value |
 |---|---|
-| Tested | 2026-12-02 |
+| Tested | 2026-12-02 (re-tested styles, variables, page and mode limits in `AIF - Master Design System`) |
 | Bridge | `figma-console-mcp` (local mode), Desktop Bridge plugin 2.1.2, WebSocket transport (port 9224, fallback from 9223) |
 | Figma | Figma desktop app, Free plan, `figma.apiVersion` 1.0.0, editorType `figma` |
 | Test location | Page `_Bridge Sandbox` → section `Bridge Capability Test`, created in the only connected file (an existing product file from another project). The user approved this. No existing page, node, style or variable was modified; no file-level style or variable was created. |
@@ -31,14 +31,16 @@ but not exercised (reason given). **Unsupported** = shown not to work.
 | 8a | Read styles | **Supported** | `figma_get_text_styles` | 11 text styles read |
 | 8b | Read variables | **Supported** | `figma_get_variables`, Plugin API `getLocalVariablesAsync` | 4 collections, 119 variables |
 | 8c | Bind existing variables to nodes | **Supported** | `figma_set_fills` with `variableId`, `figma_bind_tokens` (padding, radius) | `boundVariables` read back on the sandbox clone |
-| 8d | Create styles | **Unverified** | Not exercised | Creating a style would change the shared production file. Plugin API `createTextStyle` / `createPaintStyle` is available. Re-test in a dedicated sandbox file |
-| 8e | Create variables / collections / modes | **Unverified** | Not exercised | Same reason. The `variables` toolset exposes batch tools. **Plan limit:** the existing file uses one mode per collection (light and dark as separate collections), consistent with the Free-plan mode limit |
+| 8d | Create styles | **Supported** (2026-12-02, master file) | Plugin API `createTextStyle` | 15 text styles created and read back (family, style, size, line height, tracking). Paint styles not used (variables instead) |
+| 8e | Create variables / collections / modes | **Supported**, modes **limited** (2026-12-02, master file) | Plugin API `createVariableCollection`, `createVariable`, `createVariableAlias`, `addMode` | 4 collections / 201 variables created, aliases and scopes set, values read back = repo payload (0 mismatches). `addMode` → error "Limited to 1 modes only" (**Free plan: 1 mode per collection**, verified) |
 | 9 | Modify existing nodes | **Supported** | `figma_rename_node`, `figma_move_node`, `figma_set_strokes`, `figma_set_text`, `figma_set_layout`, `figma_clone_node` | **Caveat:** `figma_clone_node` placed the clone at **page root**, not in the original's parent. Re-parent it explicitly |
 | 10a | Screenshot (PNG/SVG) | **Supported** | `figma_capture_screenshot` | Reflects live, unsaved state; PNG ≤ 1568 px, SVG saved as a file |
 | 10b | Export assets to files | **Supported** | `figma_export_assets` (Local mode, PNG @2x) | 720×1280 and 440×146 PNG written to a local folder; runs as a background task |
 | 11 | Read node properties | **Supported** | `figma_execute` (fills, fonts, layout, boundVariables, componentProperties, reactions), `figma_analyze_component_set` | All values matched what was set |
 | 12 | Prototype connections | **Supported** | Plugin API `setReactionsAsync` (ON_CLICK → NAVIGATE, Smart Animate 300 ms), `page.flowStartingPoints` | Reaction and flow read back. Not played in presentation mode (playback is a manual check) |
 | 13 | Nodes editable by a human in Figma | **Supported** (programmatic check) | 21 nodes: 0 locked, 0 hidden, no missing fonts, instances linked to their main component | Native node types (SECTION, FRAME, TEXT, COMPONENT_SET, COMPONENT, INSTANCE); no flattened or rasterized output. A visual click-through by a human is still recommended |
+
+| 14 | Page limit | **Limited** (verified) | `createPage` for a 4th page | Error: "The Starter plan only comes with 3 pages" → **max 3 pages per file** |
 
 ## Operational findings
 - **Connection:** the bridge works only while the Desktop Bridge plugin is running in the target file. Several old
@@ -52,13 +54,21 @@ but not exercised (reason given). **Unsupported** = shown not to work.
 - **Toolsets:** extra tools (`inspect`, `assets`, `variables`, `components`, …) must be enabled with
   `figma_enable_toolsets`. Tools that delete or overwrite must be called directly, not through `figma_call`.
 - **Free-plan constraints relevant to the factory:** keep tokens in the repo as the source of truth
-  (`03-design/tokens.json`); expect one variable mode per collection; no published team library (components live in
-  the product file); no Dev Mode (specs come from the bridge/exports into the repo).
+  (`foundation/design-system/tokens/` + `03-design/theme.json`); one variable mode per collection and 3 pages per file
+  (both verified); no published team library (components live in the file); no Dev Mode (specs come from the
+  bridge/exports into the repo). File organization: `foundation/design-system/README.md`.
+- **Bound paints lose opacity:** a paint returned by `setBoundVariableForPaint` and assigned as-is gets opacity 1.
+  Assign it, then re-assign `node.fills = node.fills.map(f => ({...f, opacity}))` and read it back.
+- **Long scripts keep running after a timeout:** a timed-out `figma_execute` continued in the background and created
+  duplicate text styles after a re-run. Use generous timeouts (120–180 s) for style/font work, re-read before
+  retrying, and keep scripts idempotent (match by name).
+- **Dynamic page access:** use `getMainComponentAsync()` (not `mainComponent`); after `setProperties` on an
+  instance, previously collected nested instance IDs are invalid, so collect top-level instances first.
+- **Fonts:** check `listAvailableFontsAsync()`; some families lack weights (DM Serif Display: Regular only).
 
 ## Re-test needed
 | Item | When |
 |---|---|
-| Create styles and variables (8d, 8e), including the per-collection mode limit | In the first product's dedicated Figma file, before P3 |
 | Prototype playback | Manually in presentation mode during P3 |
 
 ## Sandbox state
