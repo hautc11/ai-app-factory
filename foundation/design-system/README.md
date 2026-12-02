@@ -65,6 +65,6 @@ library. Decided strategy: **one master file and one rotating product file**.
 - Library changes are made in the master first, then copied into the active product file (no library publishing).
 
 ## Status
-v0.1, pending review: [`review/ds-review-v0.1.md`](review/ds-review-v0.1.md). The core component set is built and
+v0.1, **approved** 2026-12-02: [`review/ds-review-v0.1.md`](review/ds-review-v0.1.md). Changes to the fingerprinted token files and tooling need a design-system change and a new review. The core component set is built and
 verified. The remaining components (dialog, snackbar, tabs, menus, bottom sheet, navigation rail/drawer, progress, …)
 are inventoried in `components.md` but not yet built in Figma.

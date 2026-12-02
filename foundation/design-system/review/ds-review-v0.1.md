@@ -1,12 +1,12 @@
 ---
 review: DS-REVIEW-0.1
 subject: AIF Master Design System v0.1 (foundation-level; no product)
-status: pending
+status: approved
 prepared_by: claude-code
 prepared_at: 2026-12-02
-approver:
-decided_at:
-decision_notes:
+approver: hautc11
+decided_at: 2026-12-02
+decision_notes: "Approved in chat by the user, verbatim: \"Approve\". No conditions stated; the gaps in section 4 remain open follow-ups."
 figma_file: "AIF - Master Design System (key SKmSMF5NvVJHskp5CdHuMP)"
 fingerprints:
   foundation/design-system/tokens/primitives.json: 3a7f81dc680279f84c6620544af6e2108b6c226e210a013895ce37a5d372cf67
@@ -113,4 +113,4 @@ Problems found and fixed during the build:
 | Validators and tests run | pass | §2 |
 | Kotlin compile | n.a. (not run) | G-1 |
 
-**Status: pending human approval.** No product work starts on top of this baseline until it is approved.
+**Status: approved** by hautc11 on 2026-12-02 (chat: "Approve"). Later changes to the fingerprinted files go through a design-system change and a new review.
