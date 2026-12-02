@@ -1,12 +1,12 @@
 ---
 review: WF-REVIEW-0.3.0
 subject: Master workflow changes in factory 0.3.0 (seven improvements)
-status: pending              # only a human sets approved | approved_with_conditions | rejected
+status: approved             # only a human sets approved | approved_with_conditions | rejected
 prepared_by: claude-code
 prepared_at: 2026-12-02
-approver: null
-decided_at: null
-decision_notes: null
+approver: hautc11
+decided_at: 2026-12-02
+decision_notes: "Approved in chat by the user, verbatim: \"Ok. Approve. Push đi.\" No conditions stated; the open points in section 4 remain follow-ups."
 base_commit: 6fd4b42
 ---
 # Workflow review — factory 0.3.0
@@ -70,3 +70,4 @@ Regression Test (full run, `kind: regression`) → Prepare G4.
 | No Android/Figma/MCP verification claimed | pass | §3 last row |
 
 ## Decision (human)
+**Approved** by hautc11 on 2026-12-02 (chat: "Ok. Approve. Push đi."). No conditions. Later changes to the normative workflow sources go through a new workflow review.
