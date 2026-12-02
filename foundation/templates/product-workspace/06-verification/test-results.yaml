@@ -8,6 +8,7 @@ runs: []
 # - id: RUN-001
 #   date: YYYY-MM-DD
 #   commit: <sha>
+#   kind: targeted                  # targeted (fix retest) | regression (full run of all TCs)
 #   device: <serial/AVD>
 #   results:
 #     - {tc: TC-001, result: pass}  # pass | fail | blocked | not_run

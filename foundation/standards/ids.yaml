@@ -15,6 +15,7 @@ ids:
   TC:  {name: Test case,                  pattern: '^TC-\d{3,}$',  defined_in: {file: 04-architecture/test-plan.yaml,   key: test_cases}}
   DEC: {name: Decision,                   pattern: '^DEC-\d{3,}$', defined_in: {file: decisions.yaml,                   key: decisions}}
   Q:   {name: Open question,              pattern: '^Q-\d{3,}$',   defined_in: {file: questions.yaml,                   key: questions}}
+  BUG: {name: Defect,                     pattern: '^BUG-\d{3,}$', defined_in: {file: 06-verification/defects.yaml,    key: defects}}
   CR:  {name: Change request,             pattern: '^CR-\d{3,}$',  defined_in: {file: 'changes/CR-*.md',               key: frontmatter.id}}
 # Non-item identifiers
 other:
@@ -22,3 +23,4 @@ other:
   gate:           '^G[0-5]$'
   checklist_item: '^G[0-5X]-\d{2}$'
   run:            '^RUN-\d{3,}$'
+  checkpoint:     '^DC\d+$'

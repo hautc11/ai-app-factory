@@ -6,6 +6,7 @@ meta:
   updated: YYYY-MM-DD
 tasks: []
 # - id: T-001
-#   status: todo                    # todo | in_progress | done | blocked
+#   status: todo                    # todo | in_progress | done | blocked | rework (open implementation defect)
+#   defects: []                     # BUG-### being reworked
 #   commits: []
 #   notes: ""

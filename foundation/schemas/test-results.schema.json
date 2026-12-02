@@ -57,6 +57,12 @@
               "additionalProperties": false
             },
             "minItems": 1
+          },
+          "kind": {
+            "enum": [
+              "targeted",
+              "regression"
+            ]
           }
         },
         "required": [

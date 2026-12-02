@@ -11,10 +11,10 @@ format: `.factory/foundation/workflows/lifecycle.md`. Only a human decides (`.cl
 2. Set every covered Markdown/YAML output `status: in_review` (frontmatter / `meta.status`) **before**
    fingerprinting, then commit (`<slug>: P<n> ready for G<n>`) and use this commit's SHA as `commit`.
 3. If `gates/G<n>.md` exists (re-review after rejection or stale): move the previous decision into
-   `history` (`decision, approver, decided_at, commit, conditions`), keep the file.
+   `history` (`decision, approver, decided_at, commit, conditions, factory_version`), keep the file.
    Otherwise copy `gates/_template.md` to `gates/G<n>.md` and set `gate: G<n>`.
 4. Frontmatter: `status: pending`, `prepared_by: claude-code`, `prepared_at: <today>`, `commit: <sha>`,
-   `approver/decided_at/conditions: null`, `fingerprints:` = output of `F fingerprint <p> --gate G<n>`
+   `approver/decided_at/conditions/factory_version/factory_commit: null` (written by `F approve`), `fingerprints:` = output of `F fingerprint <p> --gate G<n>`
    (paste the indented lines verbatim; any `# MISSING` line → stop).
 5. Body: `## Scope` (covered phases, artifacts); `## Checklist` table with header
    `| ID | Type | Check | Result (pass/fail/n.a.) | Evidence |` and one row for **every** common item
@@ -27,11 +27,14 @@ format: `.factory/foundation/workflows/lifecycle.md`. Only a human decides (`.cl
 7. `F gatecheck <p> --gate G<n>` and `F check <p>` → 0 errors. Commit `<slug>: G<n> prepared`. Stop.
 
 ## Record a decision (`/app-approve` only — the human invokes it and states the decision)
-Required from the human in chat: decision (`approved` | `approved_with_conditions` | `rejected`), their
-name, and conditions (if any). Date = today unless they state one. Quote their words in the report.
+Required from the human in chat: decision (`approved` | `approved_with_conditions` | `rejected`) in their own
+words, and conditions (if any). Name: stated by them, or the `product.approver` registered in
+`.factory/product.yaml` (shown to them first). Date = today unless they state one. Quote their words.
+`/app-approve` without arguments finds the single pending item (`F pending <p>`).
 1. `F approve <p> --gate G<n> --decision <d> --approver "<name>" --statement "<verbatim>" [--conditions "<c>" …]`
    does the deterministic part: it re-runs `gatecheck` (refuses on stale fingerprints, missing review or a
-   non-pending record), writes `status`, `approver`, `decided_at`, `conditions` and the verbatim quote under
+   non-pending record), writes `status`, `approver`, `decided_at`, `conditions`, `factory_version` /
+   `factory_commit` (the factory the approval was made under) and the verbatim quote under
    `## Decision (human)`, and sets phase states: approved / approved_with_conditions → every covered phase
    `approved`; rejected → the gated phase `rejected` (a non-gated covered phase stays `complete`; reopening
    it needs the human's instruction, recorded as a `DEC`).

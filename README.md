@@ -14,7 +14,7 @@ dedicated backend**.
   repository created by `/factory-new` and kept current by `/factory-update`
   ([`docs/architecture.md`](docs/architecture.md)).
 - **Claude Code is the primary agent.** Factory commands: `/factory-new`, `/factory-update`,
-  `/factory-doctor`, `/factory-feedback`. In a product: `/app-next`, `/app-status`, `/app-review`,
+  `/factory-doctor`, `/factory-feedback`, `/factory-design-system`. In a product: `/app-next`, `/app-status`, `/app-review`,
   `/app-approve`, `/app-change` and the phase skills ([`docs/command-reference.md`](docs/command-reference.md)).
 - **Phase-based** with **human-approved gates** and **independent reviewer subagents**; every output is a
   version-controlled artifact.
@@ -44,7 +44,7 @@ ai-app-factory/
 ├── CLAUDE.md, README.md, QUICK_START.md
 ├── factory.yaml               Factory manifest: version, managed / seeded / protected product files
 ├── .claude/
-│   ├── skills/                /factory-new, /factory-update, /factory-doctor, /factory-feedback
+│   ├── skills/                /factory-new, /factory-update, /factory-doctor, /factory-feedback, /factory-design-system
 │   └── rules/                 factory-maintenance.md (product rules are imported from product-template)
 ├── product-template/          Product repo skeleton: CLAUDE.md, PRODUCT.md, .gitignore,
 │   ├── .claude/               rules (13 principles), skills (/app-*), agents (8 reviewers), settings

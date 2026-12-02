@@ -26,19 +26,23 @@ The union of the phase skills' tools (frontmatter), because it executes them; ea
 own **Allowed tools** section still restricts what may be done in that step. No push, no approval.
 
 ## Steps
-1. `F next <p> --json` → `{action, skill, phase, task, cr, reason, blockers}`. Report `reason` in one line.
+1. `F next <p> --json` → `{action, skill, phase, task, cr, checkpoint, reason, blockers}`. Report `reason`
+   in one line. Checkpointed phases resume batch by batch: discovery (`/app-discover` while the exploration
+   frontier is open), design (`checkpoint` DC<n>), verification (defect RCA, task rework via `/app-implement`
+   with `task`, retest, regression, equivalence).
 2. By `action`:
    | action | Do |
    |---|---|
-   | `run_skill` | go to step 3 with `skill` (and `task`, for `/app-implement`) |
+   | `run_skill` | go to step 3 with `skill` (and `task` for `/app-implement`, `checkpoint` for `/app-design`) |
    | `apply_cr` | apply the approved `cr`: `.claude/skills/_shared/change-procedure.md` §Apply, then stop |
    | `invalidate` | `/app-review` invalidate procedure (mark stale), then stop |
-   | `human_decision` | stop: name the pending gate/CR and the command (`/app-approve G<n> …`); do nothing else |
+   | `human_decision` | stop: name the pending gate/CR/design checkpoint and the command (`/app-approve` — with no arguments it picks the single pending item); do nothing else |
    | `blocked` | stop: list `blockers` verbatim (e.g. open `Q`, rejected gate needing rework instructions, stale gates) and what the human must do |
    | `done` | stop: all phases approved |
 3. Read `.claude/skills/<skill>/SKILL.md` and `.claude/skills/_shared/phase-protocol.md` completely, then
    execute that skill from its step 1 (including its preflight with `--skill <skill>`), exactly as if
-   the human had invoked `/<skill>`; for `/app-implement` pass `task` (one task per run). Arguments the
+   the human had invoked `/<skill>`; for `/app-implement` pass `task` (one task per run, also P6 defect
+rework), for `/app-design` the `checkpoint`. Arguments the
    skill needs (e.g. `/app-release <versionName>`) are asked for, not guessed.
 4. With `--dry-run`: report steps 1–2 and the selected skill's prerequisites; execute nothing.
 5. When the executed skill stops, stop too. Report what it reported and `F next <p>` for the following step.

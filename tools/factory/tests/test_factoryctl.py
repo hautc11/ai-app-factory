@@ -261,6 +261,102 @@ class FactoryctlTest(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(dest, "reviews/_template.md")))
         self.assertIn("# product edit", rd(os.path.join(dest, "status.yaml")))
 
+    def test_update_classifies_and_recommends_re_review(self):
+        code, out, dest = self.new("iota-notes")
+        self.assertEqual(code, 0, out)
+        st_path = os.path.join(dest, "status.yaml")
+        st = yl(st_path)
+        for p in ("P0", "P1", "P2"):
+            st["phases"][p] = {"state": "approved"}
+        with open(st_path, "w") as f:
+            yaml.safe_dump(st, f, sort_keys=False)
+        with open(os.path.join(dest, "gates", "G1.md"), "w") as f:
+            f.write("---\ngate: G1\nstatus: approved\nprepared_by: claude-code\nprepared_at: 2026-01-01\n"
+                    "commit: abc\napprover: Tester\ndecided_at: 2026-01-01\nfactory_version: '0.2.1'\n"
+                    "fingerprints: {}\n---\n# G1\n")
+        sh(dest, "git", "add", "-A")
+        sh(dest, "git", "commit", "-qm", "simulate approved G1")
+        status_before = rd(st_path)
+        g1_before = rd(os.path.join(dest, "gates", "G1.md"))
+        gates = os.path.join(self.factory, "foundation/quality-gates/gates.yaml")
+        orig = rd(gates)
+        try:
+            self.commit_factory("foundation/quality-gates/gates.yaml", orig.replace(
+                "  G2:\n", "    - {id: G1-99, type: manual, text: New test requirement}\n  G2:\n", 1), mode="w")
+            self.commit_factory("tools/adb/README.md", "\nTooling note.\n")
+            code, out = run("--factory", self.factory, "update", dest, "--dry-run", "--json")
+            import json as _j
+            res = _j.loads(out)
+            self.assertGreaterEqual(res["classes"]["tooling"], 1)
+            self.assertGreaterEqual(res["classes"]["requirement"], 1)
+            imp = {i["phase"]: i for i in res["impact"]}
+            self.assertEqual(sorted(imp), ["P1", "P2"])          # only approved phases covered by G1
+            self.assertIn("G1 checklist changed", imp["P2"]["reason"])
+            self.assertEqual(imp["P2"]["approved_under"], "0.2.1")
+            kinds = {x["path"]: x["class"] for x in res["actions"]}
+            self.assertEqual(kinds[".factory/tools/adb/README.md"], "tooling")
+            self.assertEqual(kinds[".factory/foundation/quality-gates/gates.yaml"], "requirement")
+            run("--factory", self.factory, "update", dest)
+            lock = yl(os.path.join(dest, ".factory/manifest.yaml"))
+            self.assertEqual(sorted(r["phase"] for r in lock["re_review_recommended"]), ["P1", "P2"])
+            # approvals are never invalidated by an update
+            self.assertEqual(rd(st_path), status_before)
+            self.assertEqual(rd(os.path.join(dest, "gates", "G1.md")), g1_before)
+            r = self.product_tool(dest, "status", ".")
+            self.assertIn("re-review recommended: P2 (G1, approved under factory 0.2.1)", r.stdout)
+        finally:
+            self.commit_factory("foundation/quality-gates/gates.yaml", orig, mode="w")
+
+    def test_new_registers_approver_name(self):
+        code, out, dest = self.new("kappa-notes", "--approver-name", "Hau Tran")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(yl(os.path.join(dest, ".factory/product.yaml"))["product"]["approver"], "Hau Tran")
+        code, out = run("--factory", self.factory, "new", os.path.join(self.products, "lambda"), "--name", "Lambda",
+                        "--approver-name", "claude")
+        self.assertEqual(code, 2)
+        self.assertFalse(os.path.exists(os.path.join(self.products, "lambda")))
+
+    def test_design_system_guard_review_and_approval(self):
+        fac = os.path.join(self.tmp, "ds-factory")
+        sh(self.tmp, "git", "clone", "-q", self.factory, fac)
+        sh(fac, "git", "config", "--local", "user.name", "Factory Test")
+        sh(fac, "git", "config", "--local", "user.email", "factory-test@example.invalid")
+        v01 = os.path.join(fac, "foundation/design-system/review/ds-review-v0.1.md")
+        v01_sha = fc.sha256_file(v01)
+        code, out = run("--factory", fac, "ds-status", "--json")
+        self.assertIn('"distributable": true', out)
+        prim = os.path.join(fac, "foundation/design-system/tokens/primitives.json")
+        with open(prim, "a") as f:
+            f.write("\n")
+        sh(fac, "git", "commit", "-qam", "DS change")
+        dest = os.path.join(self.products, "mu")
+        code, out = run("--factory", fac, "new", dest, "--name", "Mu")
+        self.assertEqual(code, 2)
+        self.assertIn("no review record covers the change", out)
+        self.assertFalse(os.path.exists(dest))
+        self.assertEqual(run("--factory", fac, "ds-review", "--version", "0.1")[0], 2)   # not newer
+        code, out = run("--factory", fac, "ds-review", "--version", "0.2")
+        self.assertEqual(code, 0, out)
+        rec = os.path.join(fac, "foundation/design-system/review/ds-review-v0.2.md")
+        fm = yaml.safe_load(rd(rec).split("---")[1])
+        self.assertEqual(fm["status"], "pending")
+        self.assertEqual(fm["fingerprints"]["foundation/design-system/tokens/primitives.json"], fc.sha256_file(prim))
+        self.assertEqual(run("--factory", fac, "ds-review", "--version", "0.2")[0], 2)   # exists
+        sh(fac, "git", "add", "-A"); sh(fac, "git", "commit", "-qm", "DS review pending")
+        code, out = run("--factory", fac, "new", dest, "--name", "Mu")
+        self.assertEqual(code, 2)
+        self.assertIn("pending human approval", out)
+        code, out = run("--factory", fac, "ds-approve", "--version", "0.2", "--decision", "approved",
+                        "--approver", "claude", "--statement", "ok")
+        self.assertEqual(code, 2)
+        code, out = run("--factory", fac, "ds-approve", "--version", "0.2", "--decision", "approved",
+                        "--approver", "Hau Tran", "--statement", "Approve DS 0.2")
+        self.assertEqual(code, 0, out)
+        sh(fac, "git", "commit", "-qam", "DS 0.2 approved")
+        code, out = run("--factory", fac, "new", dest, "--name", "Mu")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(fc.sha256_file(v01), v01_sha)                 # approved v0.1 record untouched
+
     # feedback / doctor ---------------------------------------------------------
     def test_feedback_and_doctor(self):
         code, out, dest = self.new("theta-notes")

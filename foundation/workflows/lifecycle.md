@@ -56,3 +56,50 @@ not `fail` (`reviews/`, `REVIEW` check).
 Because gate fingerprints include phase **inputs**, a change to e.g. `spec.yaml` marks G1 stale (output)
 and G2/G3/G4 stale (input or transitive dependency) automatically. Stale phases set
 `state: stale` in `status.yaml` and return to `in_progress` for impact analysis and re-review.
+
+## Checkpoints inside a phase (factory 0.3.0)
+Checkpoints split long phases into resumable batches. They are recorded in committed artifacts, are not
+gates, and never replace a gate.
+
+**Discovery (P1) — `01-discovery/exploration-state.yaml`.** `/app-discover` explores one bounded batch per
+run and saves the state after every observed screen (screens visited/pending, frontier of untried actions,
+navigation edges, coverage per brief area, session log, last position). `factory next` returns
+`app-discover` while any frontier entry is `untried`. Discovery may finish when the frontier is empty, or
+when the human accepts the remaining coverage: a `DEC-###` (category `scope`) recorded from their chat
+statement and cited in `coverage_accepted`. `/app-analyze` refuses to start otherwise (`EXPLORATION`).
+
+**Design (P3) — `03-design/design-progress.yaml`.** `DC1` (visual direction: brand brief, theme, 2–3 key
+screens) is decided by the human before any flow batch; `DC2..n` design one flow each, with a screenshot
+review after each batch. A checkpoint `awaiting_review` is a human decision (`/app-approve`, recorded with
+`factory approve . --checkpoint DC<n>`: `accepted` | `changes_requested`, verbatim statement). G2 is
+prepared only when every checkpoint is accepted and every in-scope `FL` belongs to an accepted checkpoint
+(`DESIGN_PROGRESS`). A change of visual direction after DC1 is normal rework (DC1 back to
+`changes_requested`, later checkpoints re-reviewed); after G2 it needs a `CR`.
+
+## Defect rework during verification (P5 `complete`, P6 `in_progress`)
+P6 follows the self-correction loop: execute test → pass? → yes: record result; no: capture evidence →
+root-cause analysis → implementation issue? → yes: fix source → rebuild and retest → pass?; no: create a
+`CR` (test/spec issue) or report a blocker (environment). After all results are recorded: full regression
+run → prepare G4.
+- Each failure is a `BUG-###` in `06-verification/defects.yaml` (evidence, `rca.class`
+  implementation | test | spec | environment, linked `TC`/`T`, fix commits).
+- `implementation` defects set the linked task `rework` in `05-implementation/task-status.yaml`. Rework
+  is allowed while P5 is `complete` and P6 `in_progress`: P5 outputs are not approved yet (G4 covers both),
+  so no approved artifact changes and P5 stays `complete`. `/app-implement` fixes the task (task → `done`,
+  defect → `fixed`, `fix_iterations` +1, `fix_commits`), then `/app-verify` retests (targeted run).
+- At most **3** fix iterations per defect; then the defect is `blocked` and reported to the human.
+- `test` / `spec` defects never edit the approved expectation: `status: cr`, `cr: CR-###`.
+- G4 requires: no defect `open`/`fixing`/`fixed`/`blocked` (`DEFECTS`), and the latest run is `kind:
+  regression` covering every `TC`, all passing, newer than the last fix (`REGRESSION`).
+
+## Factory versions and approvals
+- `factory approve` stores `factory_version` (and `factory_commit`) in the gate record. An approved artifact
+  stays valid against the factory version it was approved under.
+- Checks introduced by a later factory version are reported as **warnings** (not errors) for gates approved
+  under an older version (record has an older `factory_version`); gates approved before 0.3.0 have no
+  field and are treated as older. New requirements apply to unapproved phases, or to approved ones only
+  through a human-raised `CR`.
+- `/factory-update` never changes `status.yaml` or invalidates an approval. When a requirement-type change
+  (rules, templates, gate checklists, workflows, standards, schemas, design system) affects an approved phase,
+  the lock (`.factory/manifest.yaml` `re_review_recommended`) records "re-review recommended" for it;
+  `factory status` shows it; the human decides whether to raise a CR.

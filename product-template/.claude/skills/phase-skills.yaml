@@ -11,6 +11,12 @@
 #   requires  artifacts that must already be filled before the skill starts (preflight)
 #   per_task  the skill works one backlog task per run; `factory next` returns the next ready task until
 #             every task in 05-implementation/task-status.yaml is done (then the completion run)
+#   resume    checkpointed work inside the phase (factory 0.3.0): `factory next` keeps returning this skill
+#             batch by batch while the checkpoint is open — exploration (01-discovery/exploration-state.yaml:
+#             frontier), design (03-design/design-progress.yaml: DC1..n), verification (06-verification/
+#             defects.yaml, regression run, equivalence report)
+#   after     preflight requires that checkpoint closed (exploration: frontier empty or coverage accepted by DEC)
+#   may_be_empty (on a produces entry) the list/directory may legitimately be empty (e.g. no defects found)
 #   reviewer  subagent (.claude/agents/<name>.md) for the independent review step; null = none.
 #             gatecheck requires the latest reviews/<skill>-NN.md of each reviewed skill of a covered phase
 #             to exist with verdict pass | pass_with_findings.
@@ -43,16 +49,20 @@ skills:
     phase: P1
     step: 1
     final: false
+    resume: exploration
     produces:
       - {path: 01-discovery/evidence.yaml, key: evidence}
       - {path: 01-discovery/evidence/}
+      - {path: 01-discovery/exploration-state.yaml, key: screens}
   app-analyze:
     reviewer: analysis-reviewer
     phase: P1
     step: 2
     final: true
+    after: exploration
     requires:
       - {path: 01-discovery/evidence.yaml, key: evidence}
+      - {path: 01-discovery/exploration-state.yaml, key: screens}
     produces:
       - {path: 01-discovery/screens.yaml, key: screens}
       - {path: 01-discovery/discovery-report.md}
@@ -69,7 +79,9 @@ skills:
     phase: P3
     step: 1
     final: true
+    resume: design
     produces:
+      - {path: 03-design/design-progress.yaml, key: checkpoints}
       - {path: 03-design/brand-brief.md}
       - {path: 03-design/theme.json}
       - {path: 03-design/design-map.yaml, key: entries}
@@ -105,8 +117,12 @@ skills:
     phase: P6
     step: 1
     final: true
+    resume: verification
     produces:
       - {path: 06-verification/test-results.yaml, key: runs}
+      - {path: 06-verification/defects.yaml, key: defects, may_be_empty: true}
+      - {path: 06-verification/evidence/, may_be_empty: true}
+      - {path: 06-verification/equivalence-report.md, columns: {Status: 'equivalent|intentionally_different|missing'}}
       - {path: 06-verification/verification-report.md}
       - {path: 06-verification/independence-review.md}
   app-release:

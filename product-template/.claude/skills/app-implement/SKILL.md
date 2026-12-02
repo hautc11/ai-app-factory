@@ -1,7 +1,7 @@
 ---
 name: app-implement
 description: P5 Implementation, one backlog task per run — picks the next ready task (or the T-### given), bootstraps app/ on the first task, writes its TC tests first, implements, runs tests, commits, updates task-status.yaml, gets a light per-task review, then stops. When the last task is done it runs the full build, lint, tests, postflight and full implementation review and completes P5. Manual only.
-argument-hint: "[T-###] [--batch N]"
+argument-hint: "[T-###] [--batch N]"   # also P6 defect rework
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash(.factory/bin/factory:*), Bash(.factory/bin/init-android:*), Bash(./gradlew:*), Bash(.factory/bin/devicectl devices:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*)
 ---
@@ -22,7 +22,8 @@ so that every task is done with passing tests for its test cases. `/app-next` re
 `.factory/foundation/standards/android-engineering.md`, `.claude/rules/testing.md`, `offline-first.md`, `independence.md`.
 
 ## Prerequisites
-`F preflight <p> --skill app-implement` passes: P4 approved; P5 startable. For instrumented tests, the
+`F preflight <p> --skill app-implement` passes: P4 approved; P5 startable — or **defect rework**: P5
+`complete`, P6 `in_progress` and tasks in `rework` (preflight prints `defect rework during P6`). For instrumented tests, the
 device named in the brief is attached (`devicectl devices`); never boot or wipe one.
 
 ## Allowed tools
@@ -49,6 +50,12 @@ Read/Write/Edit; `init_project.py`; `dstokens.py kotlin`; `./gradlew` (`assemble
    step 4–5; disputed → stop and ask.
 6. Update task-status: `done`, `commits`, test references and the review result in `notes`. `F check <p>`.
    Commit `<slug>: P5 T-### <summary>`.
+6a. **Defect rework** (task status `rework`, set by `/app-verify` for an `implementation` defect): read the
+   defect(s) in `06-verification/defects.yaml` (evidence, RCA). Add a failing regression test for the defect
+   when the existing `TC` test did not catch it (never weaken one), fix, run the task's tests. Then: task
+   `done`; each defect `fixed`, `fix_iterations` +1, `fix_commits` += the commit. A defect already at 3
+   iterations → do not fix again: set it `blocked` (`blocker` with the history) and stop for the human.
+   Commit `<slug>: P5 T-### fix BUG-###`; P5 stays `complete`; the retest is `/app-verify`'s.
 7. `--batch N`: repeat steps 2–6 for up to N tasks in this run, stopping early on any failure. Default N = 1.
 8. If tasks remain: stop and report the task done, progress (`F status`) and the next task.
 9. When every task is `done` (completion run): `./gradlew assembleDebug testDebugUnitTest lintDebug` (+
@@ -64,7 +71,8 @@ feature when unused; replace the placeholder launcher icon with the brand-brief 
 | Path | Contract |
 |---|---|
 | `app/` | product app from the starter; builds; tests pass |
-| `05-implementation/task-status.yaml` | every backlog task listed, all `done` (`TASKS_DONE`) |
+| `05-implementation/task-status.yaml` | every backlog task listed, all `done` (`TASKS_DONE`); `rework` only while a P6 defect is open |
+| `06-verification/defects.yaml` | rework only: `status: fixed`, `fix_iterations`, `fix_commits` of the reworked defects |
 
 ## Evidence and traceability
 Commits cite `T-###`; tests name `TC-###`; KDoc cites `F/BR/FL`. Test references live in task-status

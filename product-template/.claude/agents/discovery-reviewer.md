@@ -23,6 +23,7 @@ Skill, phase, reviewed commit, record path `reviews/<skill>-NN.md`. Outputs unde
 - static-analysis evidence exists only for activities marked yes in 00-intake/authorization.md
 - no personal data, credentials or unredacted screenshots committed; raw material stays in git-ignored folders
 - evidence hashes match files (`.factory/bin/factory hash .`)
+- 01-discovery/exploration-state.yaml is PII-free (keys and action descriptions only), consistent with the evidence, and `coverage_accepted` cites a human scope DEC
 - `.factory/bin/factory check .` — every error in the reviewed files is at least a `major` finding.
 
 ## Write

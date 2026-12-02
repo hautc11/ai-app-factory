@@ -15,6 +15,8 @@ living_artifacts:
   - {path: reviews/,       format: dir,      template: reviews/}    # independent review records (review-record schema)
 
 # Phase states and transitions: lifecycle.md (enforced by schemas/status.schema.json).
+# `since` on an output: factory version that introduced it. Gates approved under an older factory version
+# stay valid without it (warning, re-review recommended); lifecycle.md §Factory versions and approvals.
 
 gates:
   G0: {name: Intake,               covers: [P0]}
@@ -44,6 +46,7 @@ phases:
       - {path: 01-discovery/screens.yaml,        format: yaml,     schema: screens,  template: 01-discovery/screens.yaml}
       - {path: 01-discovery/evidence/,           format: dir,      template: 01-discovery/evidence/}
       - {path: 01-discovery/discovery-report.md, format: markdown, template: 01-discovery/discovery-report.md}
+      - {path: 01-discovery/exploration-state.yaml, format: yaml,  schema: exploration-state, template: 01-discovery/exploration-state.yaml, since: '0.3.0'}   # discovery checkpoint
 
   - id: P2
     name: Functional specification
@@ -64,6 +67,7 @@ phases:
       - {path: 03-design/theme.json,       format: json,     schema: theme,      template: 03-design/theme.json}
       - {path: 03-design/design-map.yaml,  format: yaml,     schema: design-map, template: 03-design/design-map.yaml}
       - {path: 03-design/screens/,         format: dir,      template: 03-design/screens/}
+      - {path: 03-design/design-progress.yaml, format: yaml, schema: design-progress, template: 03-design/design-progress.yaml, since: '0.3.0'}   # design checkpoints DC1..n
 
   - id: P4
     name: Architecture, plan & test cases
@@ -88,11 +92,14 @@ phases:
     name: Verification
     gate: G4
     depends_on: [P5]
-    inputs: [02-spec/spec.yaml, 04-architecture/test-plan.yaml, 05-implementation/task-status.yaml, app/]
+    inputs: [01-discovery/evidence.yaml, 02-spec/spec.yaml, 04-architecture/test-plan.yaml, 05-implementation/task-status.yaml, app/]
     outputs:
       - {path: 06-verification/test-results.yaml,       format: yaml,     schema: test-results, template: 06-verification/test-results.yaml}
       - {path: 06-verification/verification-report.md,  format: markdown, template: 06-verification/verification-report.md}
       - {path: 06-verification/independence-review.md,  format: markdown, template: 06-verification/independence-review.md}
+      - {path: 06-verification/defects.yaml,            format: yaml,     schema: defects, template: 06-verification/defects.yaml, since: '0.3.0'}
+      - {path: 06-verification/equivalence-report.md,   format: markdown, template: 06-verification/equivalence-report.md, since: '0.3.0'}
+      - {path: 06-verification/evidence/,               format: dir,      template: 06-verification/evidence/, since: '0.3.0'}
 
   - id: P7
     name: Release preparation

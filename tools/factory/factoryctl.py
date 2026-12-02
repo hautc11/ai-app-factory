@@ -19,6 +19,19 @@ Commands (run from the factory repository with its .venv python):
       Record factory feedback from product work as feedback/FB-###.md in the factory.
   plan [--ref REF | --from-worktree]
       Print the managed and seeded file lists of the manifest (debug).
+  ds-status [--json]
+      Master Design System state in the factory worktree: latest approved version, pending reviews, and the
+      fingerprinted files that differ from the approved record (products never receive an unapproved DS).
+  ds-review --version X.Y [--figma-file NAME] [--include PATH]... [--json]
+      After a reviewed DS change (/factory-design-system): create foundation/design-system/review/
+      ds-review-vX.Y.md with status pending, fresh fingerprints and a self-review skeleton. Never approves.
+  ds-approve --version X.Y --decision approved|rejected --approver NAME --statement TEXT [--json]
+      Record the human's decision on a pending DS review (stated in chat, verbatim). Refuses stale fingerprints.
+
+`new` and `update` refuse to distribute a factory commit whose fingerprinted Master Design System files differ
+from the latest approved ds-review record. `update` classifies changes as tooling or requirement; requirement
+changes that touch approved phases are reported and recorded as `re_review_recommended` in the product lock
+(approvals are never invalidated; status.yaml is never written).
 
 Content always comes from a git commit of the factory (default HEAD) unless --from-worktree is given
 (development only; recorded as <commit>-dirty).
@@ -48,6 +61,12 @@ FACTORY = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SLUG_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 FILL_EXT = (".md", ".yaml", ".yml", ".json")
 NAME_PH = "<New Product Name>"
+NOT_APPROVERS = {"claude", "claude-code", "agent", "assistant", "ai"}
+DS_REVIEW_DIR = "foundation/design-system/review"
+# Requirement-type sources: a change can alter what an approved phase had to satisfy.
+REQUIREMENT_SOURCES = ("product-template/.claude/rules/", "foundation/templates/", "foundation/quality-gates/",
+                       "foundation/workflows/", "foundation/standards/", "foundation/schemas/",
+                       "foundation/design-system/")
 
 
 class FactoryError(Exception):
@@ -195,7 +214,158 @@ class Source:
         f = self.manifest.get("factory") or {}
         if not re.fullmatch(r"\d+\.\d+\.\d+", str(f.get("version", ""))):
             errs.append("factory.version must be semver x.y.z")
+        errs += ds_guard(self.root)
         return errs
+
+
+# ── master design system approval ────────────────────────────────────────────
+def _frontmatter(path):
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if not text.startswith("---\n"):
+        return None, text
+    end = text.find("\n---", 4)
+    return (yaml.safe_load(text[4:end]) or {}), text[end + 4:]
+
+
+def _vkey(v):
+    return tuple(int(x) for x in re.findall(r"\d+", str(v)))
+
+
+def ds_reviews(root):
+    """[(version, rel, frontmatter)] of foundation/design-system/review/ds-review-v*.md, oldest first."""
+    d = os.path.join(root, DS_REVIEW_DIR)
+    out = []
+    for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        m = re.fullmatch(r"ds-review-v(\d+\.\d+(?:\.\d+)?)\.md", fn)
+        if m:
+            fm, _ = _frontmatter(os.path.join(d, fn))
+            out.append((m.group(1), f"{DS_REVIEW_DIR}/{fn}", fm or {}))
+    return sorted(out, key=lambda x: _vkey(x[0]))
+
+
+def ds_status(root):
+    """Compare the fingerprinted DS files at `root` with the latest approved review (and pending ones)."""
+    revs = ds_reviews(root)
+    approved = [r for r in revs if r[2].get("status") in ("approved", "approved_with_conditions")]
+    res = {"approved": None, "approved_record": None, "changed": [], "pending": [], "pending_matches": None,
+           "latest_record": revs[-1][0] if revs else None}
+    if not approved:
+        return res
+    ver, rel, fm = approved[-1]
+    res.update(approved=ver, approved_record=rel)
+    fps = fm.get("fingerprints") or {}
+    for path, sha in sorted(fps.items()):
+        p = os.path.join(root, path)
+        if not os.path.isfile(p) or sha256_file(p) != sha:
+            res["changed"].append(path)
+    for v, r, f in revs:
+        if f.get("status") == "pending" and _vkey(v) > _vkey(ver):
+            res["pending"].append(v)
+            pf = f.get("fingerprints") or {}
+            if pf and all(os.path.isfile(os.path.join(root, k)) and sha256_file(os.path.join(root, k)) == h
+                          for k, h in pf.items()):
+                res["pending_matches"] = v
+    return res
+
+
+def ds_guard(root):
+    """Errors that forbid distributing the factory at `root` to products (unapproved DS)."""
+    st = ds_status(root)
+    if not st["approved"] or not st["changed"]:
+        return []
+    why = (f"Master Design System v{st['pending_matches']} is pending human approval" if st["pending_matches"]
+           else "no review record covers the change (run /factory-design-system)")
+    return [f"fingerprinted design-system files differ from approved v{st['approved']} "
+            f"({', '.join(st['changed'][:4])}{' …' if len(st['changed']) > 4 else ''}): {why}"]
+
+
+def cmd_ds_status(a, out):
+    st = ds_status(a.factory)
+    out.update(st)
+    out["distributable"] = not ds_guard(a.factory)
+    return 0
+
+
+def cmd_ds_review(a, out):
+    root = a.factory
+    ver = a.version.strip()
+    if not re.fullmatch(r"\d+\.\d+", ver):
+        raise FactoryError("--version must be MAJOR.MINOR (e.g. 0.2)")
+    st = ds_status(root)
+    if not st["approved"]:
+        raise FactoryError("no approved design-system review found")
+    if st["latest_record"] and _vkey(ver) <= _vkey(st["latest_record"]):
+        raise FactoryError(f"version {ver} must be greater than the latest review record v{st['latest_record']}")
+    rel = f"{DS_REVIEW_DIR}/ds-review-v{ver}.md"
+    if os.path.exists(os.path.join(root, rel)):
+        raise FactoryError(f"{rel} already exists")
+    _, base_rel, base = next(r for r in ds_reviews(root) if r[0] == st["approved"])
+    paths = list((base.get("fingerprints") or {}).keys()) + [p for p in a.include if p not in (base.get("fingerprints") or {})]
+    missing = [p for p in paths if not os.path.isfile(os.path.join(root, p))]
+    if missing:
+        raise FactoryError(f"fingerprinted file(s) missing: {', '.join(missing)}")
+    if not st["changed"] and not a.include:
+        raise FactoryError(f"nothing changed since approved v{st['approved']}; no review needed")
+    fps = {p: sha256_file(os.path.join(root, p)) for p in paths}
+    fm = {"review": f"DS-REVIEW-{ver}", "subject": f"AIF Master Design System v{ver} (change from v{st['approved']})",
+          "status": "pending", "prepared_by": "claude-code", "prepared_at": today(), "approver": None,
+          "decided_at": None, "decision_notes": None, "previous": base_rel,
+          "figma_file": a.figma_file, "fingerprints": fps}
+    changed = "\n".join(f"| `{p}` | {'changed' if p in st['changed'] else ('added' if p not in (base.get('fingerprints') or {}) else 'unchanged')} |"
+                        for p in paths)
+    body = (f"\n# Design System review — AIF Master Design System v{ver}\n\n"
+            f"**Decision requested:** approve, approve with conditions, or reject v{ver}. Only a human decides "
+            "(`factoryctl ds-approve` with their statement from chat). Until then products keep receiving "
+            f"v{st['approved']}: `factoryctl new/update` refuse to distribute changed fingerprinted files.\n\n"
+            f"## 1. What changed\n| File | Change |\n|---|---|\n{changed}\n\n"
+            "Describe each token/component/tooling change and why (feedback items, decisions).\n\n"
+            "## 2. Verification evidence\n| Check | Result | How |\n|---|---|---|\n"
+            "| Token references, cycles, themes | | `dstokens check --all` |\n"
+            "| Generated outputs current | | `dstokens build --check` |\n"
+            "| Unit tests | | `python -m unittest discover -s tools/design-tokens/tests` |\n"
+            "| Figma master file name verified (\"AIF - Master Design System\") | | `figma_execute` read of `figma.root.name` |\n"
+            "| Figma variables = repo (read-back parity) | | variable read-back diffed against `build/factory-default.figma.json` |\n"
+            "| Visual check | | screenshots after each step |\n\n"
+            "## 3. Impact on products\nProducts approved at G2 under the previous DS keep their approval; "
+            "`/factory-update` reports \"re-review recommended\" for their P3.\n\n"
+            "## Self-review\n| Criterion | Result (pass/fail/n.a.) | Note |\n|---|---|---|\n"
+            "| Fingerprints taken after the last change | | |\n| Previous approved record unchanged | | |\n"
+            "| Figma checks actually run (else marked not verified) | | |\n\n## Decision (human)\n")
+    with open(os.path.join(root, rel), "w", encoding="utf-8") as f:
+        f.write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=1000, allow_unicode=True) + "---" + body)
+    out.update({"created": rel, "version": ver, "changed": st["changed"], "status": "pending"})
+    return 0
+
+
+def cmd_ds_approve(a, out):
+    root = a.factory
+    approver, statement = (a.approver or "").strip(), (a.statement or "").strip()
+    if not approver or approver.lower() in NOT_APPROVERS or approver.startswith("<"):
+        raise FactoryError("an approver name stated by the human is required (never the agent)")
+    if not statement:
+        raise FactoryError("--statement must quote the human's decision verbatim")
+    if a.decision not in ("approved", "approved_with_conditions", "rejected"):
+        raise FactoryError("decision must be approved, approved_with_conditions or rejected")
+    rec = next((r for r in ds_reviews(root) if r[0] == a.version), None)
+    if not rec:
+        raise FactoryError(f"no review record ds-review-v{a.version}.md")
+    v, rel, fm = rec
+    if fm.get("status") != "pending":
+        raise FactoryError(f"{rel} is {fm.get('status')!r}; only a pending review can be decided")
+    stale = [k for k, h in (fm.get("fingerprints") or {}).items()
+             if not os.path.isfile(os.path.join(root, k)) or sha256_file(os.path.join(root, k)) != h]
+    if stale:
+        raise FactoryError(f"fingerprints outdated ({', '.join(stale)}); re-create the review record")
+    path = os.path.join(root, rel)
+    fm2, body = _frontmatter(path)
+    fm2.update(status=a.decision, approver=approver, decided_at=a.date or today(),
+               decision_notes=f"Decided in chat by {approver}, verbatim: {json.dumps(statement)}")
+    body = body.rstrip("\n") + f"\n> {statement}\n\n— {approver}, {a.date or today()} ({a.decision})\n"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("---\n" + yaml.safe_dump(fm2, sort_keys=False, width=1000, allow_unicode=True) + "---" + body)
+    out.update({"recorded": rel, "decision": a.decision, "approver": approver})
+    return 0
 
 
 # ── bootstrap ────────────────────────────────────────────────────────────────
@@ -228,6 +398,8 @@ def cmd_new(a, out):
         raise FactoryError(f"{dest} would be nested inside an existing git repository; choose a folder outside it")
     if a.remote and not a.approve_remote:
         raise FactoryError("--remote needs --approve-remote (explicit human approval in chat); nothing was created")
+    if a.approver_name is not None and (not a.approver_name.strip() or a.approver_name.strip().lower() in NOT_APPROVERS):
+        raise FactoryError("--approver-name must be the human approver's name (stated by them), never the agent")
     with Source(a.factory, a.ref, a.from_worktree) as src:
         errs = src.validate()
         if errs:
@@ -249,7 +421,8 @@ def cmd_new(a, out):
             if d == ".factory/product.yaml":
                 t = data.decode("utf-8")
                 for k, v in (("reference_package", a.reference_package), ("reference_version", a.reference_version),
-                             ("device_serial", a.device), ("device_model", a.device_model)):
+                             ("device_serial", a.device), ("device_model", a.device_model),
+                             ("approver", a.approver_name)):
                     t = set_yaml_scalar(t, k, v)
                 data = t.encode("utf-8")
             write(dest, d, data, src.mode(s))
@@ -422,7 +595,85 @@ def plan_update(product, src, lock, take_factory=(), keep_local=(), add_missing_
     for x in acts:
         if x["action"] in ("add", "update", "overwrite", "remove") and under(x["path"], prot):
             raise FactoryError(f"refusing: sync would write protected product path {x['path']}")
+        x["class"] = classify(x.get("src") or base.get(x["path"], {}).get("src") or "")
     return acts
+
+
+def classify(src):
+    """tooling: applies directly (scripts, skills, agents, docs, bin); requirement: rules, templates, gate
+    checklists, workflows, standards, schemas, design system (may change what an approved phase had to meet)."""
+    return "requirement" if src.startswith(REQUIREMENT_SOURCES) else "tooling"
+
+
+def _load_text_yaml(data):
+    try:
+        return yaml.safe_load(data) if data else None
+    except Exception:
+        return None
+
+
+def requirement_impact(product, src, acts):
+    """Approved phases a requirement-type change may affect. Read-only; never invalidates anything.
+    Returns [{phase, gate, approved_under, reasons}]."""
+    st = _load_text_yaml(_read(os.path.join(product, "status.yaml"))) or {}
+    states = {p: (v or {}).get("state") for p, v in (st.get("phases") or {}).items()}
+    wf = _load_text_yaml(src.read("foundation/workflows/workflow.yaml")) or {}
+    phases = {p["id"]: p for p in wf.get("phases") or []}
+    gate_of = {pid: g for g, spec in (wf.get("gates") or {}).items() for pid in spec.get("covers") or []}
+    approved = [p for p in phases if states.get(p) in ("approved", "stale")]
+    if not approved:
+        return []
+    old_wf = _load_text_yaml(_read(os.path.join(product, ".factory/foundation/workflows/workflow.yaml"))) or {}
+    old_ph = {p["id"]: p for p in old_wf.get("phases") or []}
+    old_g = _load_text_yaml(_read(os.path.join(product, ".factory/foundation/quality-gates/gates.yaml"))) or {}
+    new_g = _load_text_yaml(src.read("foundation/quality-gates/gates.yaml")) or {}
+    impact = {}
+
+    def hit(pids, reason):
+        for p in pids:
+            if p in approved:
+                impact.setdefault(p, [])
+                if reason not in impact[p]:
+                    impact[p].append(reason)
+    for x in acts:
+        if x.get("class") != "requirement" or x["action"] not in ("add", "update", "overwrite", "remove", "conflict", "keep_local"):
+            continue
+        s = x.get("src") or ""
+        name = s.split("/")[-1]
+        if s == "foundation/workflows/workflow.yaml":
+            for pid, ph in phases.items():
+                o = old_ph.get(pid) or {}
+                if [i for i in ph.get("inputs") or []] != list(o.get("inputs") or []) or \
+                        [a.get("path") for a in ph.get("outputs") or []] != [a.get("path") for a in o.get("outputs") or []]:
+                    hit([pid], "workflow.yaml: inputs/outputs changed")
+        elif s == "foundation/quality-gates/gates.yaml":
+            if (old_g.get("common") or []) != (new_g.get("common") or []):
+                hit(approved, "gates.yaml: common checklist changed")
+            for g, items in (new_g.get("gates") or {}).items():
+                if items != ((old_g.get("gates") or {}).get(g) or []):
+                    hit([p for p, gg in gate_of.items() if gg == g], f"gates.yaml: {g} checklist changed")
+        elif s.startswith("foundation/schemas/"):
+            schema = name[: -len(".schema.json")] if name.endswith(".schema.json") else name
+            users = [pid for pid, ph in phases.items() for a in ph.get("outputs") or [] if a.get("schema") == schema]
+            hit(users or approved, f"schema {schema} changed")
+        elif s.startswith("foundation/templates/product-workspace/"):
+            rel = s[len("foundation/templates/product-workspace/"):]
+            users = [pid for pid, ph in phases.items() for a in ph.get("outputs") or []
+                     if rel == a.get("template") or (a.get("template", "").endswith("/") and rel.startswith(a["template"]))]
+            hit(users, f"template {rel} changed")
+        elif s.startswith("foundation/design-system/"):
+            hit(["P3"], f"design system: {name} changed")
+        else:   # rules, standards, other templates: cross-cutting
+            hit(approved, f"{s.split('/')[-2]}/{name} changed")
+    return [{"phase": p, "gate": gate_of.get(p), "reasons": r} for p, r in sorted(impact.items())]
+
+
+def _read(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
 
 
 def cmd_update(a, out):
@@ -439,6 +690,16 @@ def cmd_update(a, out):
         for x in acts:
             counts[x["action"]] = counts.get(x["action"], 0) + 1
         conflicts = [x for x in acts if x["action"] == "conflict"]
+        impact = requirement_impact(product, src, acts)
+        gates_dir = os.path.join(product, "gates")
+        for i in impact:
+            gp = os.path.join(gates_dir, f"{i['gate']}.md") if i.get("gate") else None
+            fm = _frontmatter(gp)[0] if gp and os.path.isfile(gp) else {}
+            i.update(approved_under=(fm or {}).get("factory_version"), factory_version=src.manifest["factory"]["version"],
+                     reason="; ".join(i.pop("reasons")), date=today())
+        out["impact"] = impact
+        out["classes"] = {c: sum(1 for x in acts if x.get("class") == c and x["action"] not in ("unchanged", "same", "gone"))
+                          for c in ("tooling", "requirement")}
         out.update({"product": product, "from": {"version": lock["factory"]["version"], "commit": lock["factory"]["commit"]},
                     "to": {"version": src.manifest["factory"]["version"], "commit": src.commit},
                     "counts": counts, "actions": [x for x in acts if x["action"] != "unchanged"],
@@ -478,6 +739,9 @@ def cmd_update(a, out):
         lock["factory"].update(version=src.manifest["factory"]["version"], layout=src.manifest["factory"].get("layout"),
                                commit=src.commit, ref=src.ref)
         lock["updated_at"] = today()
+        if impact:   # never invalidates approvals: recorded for the human, shown by `factory status`
+            keep = [r for r in lock.get("re_review_recommended") or [] if r.get("phase") not in {i["phase"] for i in impact}]
+            lock["re_review_recommended"] = keep + impact
         lock.setdefault("history", []).append({"action": "update", "version": src.manifest["factory"]["version"],
                                                "commit": src.commit, "date": today()})
         write_lock(product, lock)
@@ -642,13 +906,26 @@ def render(cmd, out):
         print(f"update {out.get('product')}: {out['from']['version']} ({out['from']['commit']}) → "
               f"{out['to']['version']} ({out['to']['commit']})" + ("" if out.get("applied") else "  [not applied]"))
         print("  " + ", ".join(f"{k}: {v}" for k, v in sorted(out["counts"].items())))
+        if out.get("classes"):
+            print("  changes: " + ", ".join(f"{k}: {v}" for k, v in out["classes"].items()))
         for x in out["actions"]:
-            print(f"  {x['action'].upper():<15} {x['path']}  — {x['why']}")
+            print(f"  {x['action'].upper():<15} {x['path']}  [{x.get('class', '?')}] — {x['why']}")
+        for i in out.get("impact") or []:
+            print(f"  RE-REVIEW RECOMMENDED {i['phase']} ({i['gate']}, approved under factory "
+                  f"{i.get('approved_under') or '< 0.3.0'}): {i['reason']} — approvals stay valid; a CR applies new requirements")
         if out.get("error"):
             print(f"ERROR: {out['error']}")
         if out.get("validation"):
             for k in ("check-foundation", "check", "doctor"):
                 print(f"  {k:<17} exit {out['validation'][k]['exit']}: {out['validation'][k]['summary']}")
+    elif cmd == "ds-status":
+        print(f"Master Design System: approved v{out['approved']} ({out['approved_record']})")
+        print(f"  changed since approval: {', '.join(out['changed']) or 'none'}")
+        print(f"  pending reviews: {', '.join('v' + v for v in out['pending']) or 'none'}"
+              + (f" (v{out['pending_matches']} matches the current files)" if out.get("pending_matches") else ""))
+        print(f"  distributable to products: {'yes' if out['distributable'] else 'NO — awaiting a human-approved review'}")
+    elif cmd in ("ds-review", "ds-approve"):
+        print(json.dumps(out, indent=2))
     elif cmd == "doctor":
         for c in out["checks"]:
             print(f"{c['level'].upper():5} {c['check']:<22} {c['message']}")
@@ -675,6 +952,7 @@ def main(argv=None):
     n.add_argument("--reference-version")
     n.add_argument("--device")
     n.add_argument("--device-model")
+    n.add_argument("--approver-name", help="human approver's name, as stated by them (product.yaml product.approver)")
     n.add_argument("--no-git", action="store_true")
     n.add_argument("--remote")
     n.add_argument("--approve-remote", action="store_true")
@@ -706,11 +984,20 @@ def main(argv=None):
     f.add_argument("--json", action="store_true")
     pl = sub.add_parser("plan")
     source_opts(pl)
+    dss = sub.add_parser("ds-status"); dss.add_argument("--json", action="store_true")
+    dsr = sub.add_parser("ds-review"); dsr.add_argument("--version", required=True)
+    dsr.add_argument("--figma-file", default="AIF - Master Design System")
+    dsr.add_argument("--include", action="append", default=[], help="extra file to fingerprint (factory-relative)")
+    dsr.add_argument("--json", action="store_true")
+    dsa = sub.add_parser("ds-approve"); dsa.add_argument("--version", required=True)
+    dsa.add_argument("--decision", required=True); dsa.add_argument("--approver", required=True)
+    dsa.add_argument("--statement", required=True); dsa.add_argument("--date"); dsa.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     out = {}
     try:
         code = {"new": cmd_new, "update": cmd_update, "doctor": cmd_doctor, "feedback": cmd_feedback,
-                "plan": cmd_plan}[a.cmd](a, out)
+                "plan": cmd_plan, "ds-status": cmd_ds_status, "ds-review": cmd_ds_review,
+                "ds-approve": cmd_ds_approve}[a.cmd](a, out)
     except FactoryError as e:
         out["error"] = str(e)
         code = 2

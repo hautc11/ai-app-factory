@@ -61,7 +61,10 @@ node mappings in `03-design/design-map.yaml`.
 
 ## 7. Keeping products current
 Factory changes reach products only through `/factory-update <product-path>`: dry-run first, conflicts
-reported, product work never overwritten. Problems found in a product go back with `/factory-feedback`.
+reported, product work never overwritten, each change classified tooling / requirement; approved phases
+touched by a requirement change are marked "re-review recommended" (never invalidated). Problems found in a
+product go back with `/factory-feedback`. Master Design System changes go through `/factory-design-system`
+and reach products only after a human approves the new `ds-review-vX.Y.md`.
 
 ## 8. Troubleshooting
 | Symptom | Fix |
@@ -72,3 +75,5 @@ reported, product work never overwritten. Problems found in a product go back wi
 | `factoryctl update` exit 2 with CONFLICT | decide per file: `--keep-local` or `--take-factory` (§`/factory-update`) |
 | `F gatecheck` REVIEW error | run `/app-review` for the phase; fix `fail` findings |
 | Doctor: figma-console not configured | `mcp-setup.md` |
+| `factoryctl new/update` refuses: design-system files differ | a DS change awaits its review/approval (`factoryctl ds-status`, `/factory-design-system`) |
+| `F preflight --skill app-analyze`: EXPLORATION | discovery frontier still open: `/app-next` continues `/app-discover`, or accept the coverage in chat (DEC) |

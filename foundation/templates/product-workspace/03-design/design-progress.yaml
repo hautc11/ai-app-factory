@@ -1,0 +1,19 @@
+meta:
+  product: <slug>
+  artifact: design-progress
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+# Design checkpoints (P3). DC1 = visual direction (brand brief + theme + 2-3 key screens) — a lightweight
+# human checkpoint decision, not a gate. DC2..n = one flow per batch, screenshot review after each.
+# G2 is prepared once every checkpoint is accepted and every in-scope FL is in an accepted checkpoint.
+# Human decisions are recorded with `factory approve . --checkpoint DC<n>` (never by the agent alone).
+checkpoints: []
+# - id: DC1
+#   kind: visual_direction        # visual_direction | flow
+#   flows: []                     # FL-### designed in this batch (kind: flow)
+#   screens: [S-001, S-002]
+#   status: planned               # planned | in_progress | awaiting_review | accepted | changes_requested
+#   screenshots: [03-design/screens/S-001_ST-001.png]
+#   decision: null                # {decision: accepted|changes_requested, by, date, statement}
+#   history: []

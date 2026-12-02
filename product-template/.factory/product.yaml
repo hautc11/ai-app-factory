@@ -5,6 +5,8 @@ product:
   slug: <slug>
   name: <New Product Name>
   created: YYYY-MM-DD
+  approver: null            # human approver's name, registered at /factory-new (--approver-name); each decision
+                            # still needs the human's own statement in chat (never inferred from git identity)
 intake:
   reference_package: null
   reference_version: null

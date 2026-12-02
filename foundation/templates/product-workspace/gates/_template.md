@@ -7,6 +7,8 @@ commit: null                 # commit under review
 approver: null
 decided_at: null
 conditions: null
+factory_version: null        # written by `factory approve` (factory version the approval was made under)
+factory_commit: null
 fingerprints: {}             # paste output of: .factory/bin/factory fingerprint . --gate G<n>
 history: []                  # previous decisions, appended on re-review
 ---

@@ -1,0 +1,33 @@
+meta:
+  product: <slug>
+  artifact: exploration-state
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+# Discovery checkpoint (committed, PII-free: screen keys and action descriptions only — no captured text,
+# account data or personal information). /app-discover explores one bounded batch per run and saves this
+# file after every observed screen. `factory next` keeps returning app-discover while any frontier entry
+# is `untried`, until the frontier is empty or the human accepts the coverage (coverage_accepted: DEC-###).
+areas: []
+# - key: onboarding               # one per area of the product brief scope
+#   name: Onboarding
+#   coverage: not_started         # not_started | partial | complete
+screens: []
+# - key: home                     # stable kebab-case key; mapped to S-### in screens.yaml when recorded
+#   name: Home
+#   area: onboarding
+#   status: visited               # visited | pending (seen as a target, not yet observed)
+#   evidence: [EV-001]
+frontier: []
+# - screen: home
+#   action: Tap add button        # an untried action on a visited screen
+#   status: untried               # untried | tried | skipped (skipped needs a note)
+edges: []
+# - {from: home, to: item-editor, action: Tap add button}
+sessions: []
+# - date: YYYY-MM-DD
+#   batch: B1
+#   observed: [home]
+#   note: ""
+last_position: null               # {screen: home, note: ""}
+coverage_accepted: null           # DEC-### when the human accepts coverage with a non-empty frontier

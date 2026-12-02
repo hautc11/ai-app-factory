@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/design-progress.schema.json",
+  "title": "Design checkpoints (03-design/design-progress.yaml)",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "checkpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^DC\\d+$"
+          },
+          "kind": {
+            "enum": [
+              "visual_direction",
+              "flow"
+            ]
+          },
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fl_id"
+            }
+          },
+          "screens": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/s_id"
+            }
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "in_progress",
+              "awaiting_review",
+              "accepted",
+              "changes_requested"
+            ]
+          },
+          "screenshots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "accepted",
+                      "changes_requested"
+                    ]
+                  },
+                  "by": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date": {
+                    "$ref": "common.schema.json#/$defs/date"
+                  },
+                  "statement": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "decision",
+                  "by",
+                  "date",
+                  "statement"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "checkpoints"
+  ],
+  "additionalProperties": false
+}

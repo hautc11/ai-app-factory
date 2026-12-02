@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/defects.schema.json",
+  "title": "Defects found in verification (06-verification/defects.yaml)",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "$ref": "common.schema.json#/$defs/meta"
+    },
+    "defects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/bug_id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tc": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/tc_id"
+            }
+          },
+          "task": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/t_id"
+            }
+          },
+          "found_in_run": {
+            "type": "string",
+            "pattern": "^RUN-\\d{3,}$"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rca": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "class": {
+                    "enum": [
+                      "implementation",
+                      "test",
+                      "spec",
+                      "environment"
+                    ]
+                  },
+                  "analysis": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "class",
+                  "analysis"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "open",
+              "fixing",
+              "fixed",
+              "verified",
+              "cr",
+              "blocked"
+            ]
+          },
+          "fix_iterations": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "fix_commits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verified_in_run": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^RUN-\\d{3,}$"
+              }
+            ]
+          },
+          "cr": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "common.schema.json#/$defs/cr_id"
+              }
+            ]
+          },
+          "blocker": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "tc",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "defects"
+  ],
+  "additionalProperties": false
+}

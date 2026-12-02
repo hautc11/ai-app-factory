@@ -58,8 +58,18 @@ sits under `.factory/foundation/android-starter/` as a managed template.
 - `/factory-update`: dry-run → per-file actions (`ADD`, `UPDATE`, `REMOVE`, `SAME`, `UNCHANGED`,
   `LOCAL_MODIFIED`, `MISSING`, `CONFLICT`, `SEED_AVAILABLE`) → explicit resolutions (`--keep-local`,
   `--take-factory`) → apply → product validation → commit in the product. Requires a clean product tree.
-- Approvals are unaffected by updates: gate fingerprints cover product artifacts, not managed files. If an
-  update changes rules or checklists relevant to an approved phase, the human may ask for `/app-review`.
+- Approvals are never invalidated by updates (0.3.0): gate records store `factory_version`; an approved
+  artifact stays valid against the factory version it was approved under. `/factory-update` classifies each
+  change as **tooling** (applies directly) or **requirement** (rules, templates, gate checklists, workflows,
+  standards, schemas, design system); requirement changes that touch an approved phase are reported and
+  written to the lock as `re_review_recommended` (`factory status` shows them). Checks and outputs added
+  later carry `since:` in `gates.yaml` / `workflow.yaml` and are warnings for gates approved under an older
+  version. New requirements apply to unapproved phases, and to approved ones only through a human CR.
+- **Master Design System releases** (0.3.0): fingerprinted DS files are distributable only when they match
+  the latest approved `foundation/design-system/review/ds-review-vX.Y.md`. `/factory-design-system` makes a
+  change, syncs/reads back the master Figma file, and creates a pending record (`factoryctl ds-review`); a
+  human decides (`factoryctl ds-approve`). `new`/`update` refuse otherwise; `check-foundation` errors on an
+  uncovered change and warns on a pending one.
 
 ## 5. Workflow, gates and reviews
 Phases P0–P7 and gates G0–G5 are unchanged (`foundation/workflows/workflow.yaml`, `lifecycle.md`). Additions:
@@ -88,6 +98,17 @@ Phases P0–P7 and gates G0–G5 are unchanged (`foundation/workflows/workflow.y
   are done, until all tasks are done; then the completion run (full build/lint/tests, postflight, full
   review). Each task gets a light reviewer check recorded in task-status `notes`.
 
+- **Checkpoints and loops** (0.3.0, `lifecycle.md`): discovery checkpoint (`exploration-state.yaml`,
+  frontier-driven batches, coverage acceptance by DEC), design checkpoints (`design-progress.yaml`, DC1
+  visual direction then one flow per checkpoint, human decisions via `factory approve --checkpoint`), and
+  the P6 self-correction loop (`defects.yaml` BUG-###, RCA classes, task `rework` of a complete P5 while P6
+  works, 3-iteration cap, full regression before G4, equivalence report). Registry fields `resume` / `after`
+  / `may_be_empty` drive `factory next` / preflight; new check codes EXPLORATION, DESIGN_PROGRESS, DEFECTS,
+  REGRESSION, EQUIVALENCE (G1-07, G2-05, G4-05…08).
+- **Simpler approval** (0.3.0): `factory pending` lists what awaits a human; `factory approve` without a
+  target decides the single pending item; `product.approver` (registered at `/factory-new`) is the default
+  name; the verbatim statement is always required.
+
 ## 6. MCP
 User-level `figma-console` connection config; product repositories hold only the server name
 (`.factory/product.yaml`) and Figma document references/mappings (`03-design/design-map.yaml`). See `mcp-setup.md`.
@@ -105,6 +126,10 @@ User-level `figma-console` connection config; product repositories hold only the
 | AD-08 | Reviews are living artifacts `reviews/`, required by gates | persisted, independent findings |
 | AD-09 | `/app-next` (action `apply_cr`) is the single owner of applying approved CRs | one clear owner; human decides via `/app-approve` |
 | AD-10 | P5 runs one backlog task per invocation (`per_task`) | small reviewable increments; resumable from state |
+| AD-11 | Long phases are checkpointed in committed artifacts (exploration state, design progress, defects), not gates | resumable from the repo; human checkpoints without gate overhead |
+| AD-12 | Defect rework reopens tasks, not the complete P5 phase | P5 is not approved until G4, so no approved artifact changes; lifecycle stays simple |
+| AD-13 | Approvals are bound to the factory version they were made under; updates only recommend re-review | factory evolution never silently invalidates human decisions |
+| AD-14 | The Master Design System is versioned by its review records; distribution requires an approved one | only human-approved DS reaches products |
 
 ## 8. Migration of the previous layout
 The factory held no product workspaces (`products/` contained only a README), so nothing was migrated.

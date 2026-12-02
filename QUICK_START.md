@@ -24,7 +24,10 @@ claude
 | `/app-next` | Every time you want progress: it runs the next step and stops at each gate |
 | `/app-status` | To see progress, blockers, approvals and what comes next |
 | `/app-review` | To get an independent review of the current phase |
-| `/app-approve G<n> approved <your name>` | When a gate is ready and you decide (or `rejected`, `approved_with_conditions "<conditions>"`) |
-| `/app-change "<what should change>"` | To change something already approved; then `/app-approve CR-### approved <your name>` and `/app-next` applies it |
+| `/app-approve` | When something waits for you (a gate, a change request or a design checkpoint): it shows what is pending and asks for your decision |
+| `/app-change "<what should change>"` | To change something already approved; then `/app-approve` and `/app-next` applies it |
 
-Repeat `/app-next` → (review the gate package in `gates/G<n>.md`) → `/app-approve` until G5 is approved.
+Repeat `/app-next` → (review the gate package in `gates/G<n>.md`, or the design screenshots) → `/app-approve`
+until G5 is approved. Long phases continue in batches: discovery until you accept coverage, design one
+checkpoint at a time, verification until no defect is open. Register your name once with
+`/factory-new <name> --approver "<your name>"`; you still state each decision in your own words.

@@ -20,17 +20,21 @@ Answer "where are we, what blocks us, what is next?" from the repository alone, 
 None. Not a product repository → say so and point to `/factory-new` in the factory.
 
 ## Allowed tools
-Read/Glob/Grep, `F status|next|check|preflight`, `git log|status`. No Write/Edit, no commits, no device, no Figma.
+Read/Glob/Grep, `F status|next|check|preflight|pending`, `git log|status`. No Write/Edit, no commits, no device, no Figma.
 
 ## Steps
 1. `F status <p>`: phase table, gates with approver/date, latest review per skill, open `Q`, open `CR`
    (pending = awaiting `/app-approve`; approved = awaiting application by `/app-next`), P5 task progress,
-   `next_actions`, factory version/commit.
+   `next_actions`, factory version/commit, the factory version each gate was approved under, and
+   "re-review recommended" entries left by `/factory-update` (approvals stay valid; the human decides
+   whether to raise a CR). Checkpoint progress: discovery frontier (`01-discovery/exploration-state.yaml`),
+   design checkpoints (`03-design/design-progress.yaml`), open defects (`06-verification/defects.yaml`).
 2. `F next <p>`: next action and blockers.
-3. `F check <p>`: errors and warnings by code; highlight `APPROVAL`, `STALE`, `LIFECYCLE`, `REVIEW`.
+3. `F check <p>`: errors and warnings by code; highlight `APPROVAL`, `STALE`, `LIFECYCLE`, `REVIEW`,
+   `EXPLORATION`, `DESIGN_PROGRESS`, `DEFECTS`, `REGRESSION`, `EQUIVALENCE`.
 4. `git log --oneline -10` and uncommitted changes from `git status`.
 5. Report concisely in three parts: progress, blockers / what the human must decide, next command
-   (usually `/app-next`, or `/app-approve G<n> …` when a gate is pending).
+   (usually `/app-next`, or `/app-approve` when a gate, CR or design checkpoint is pending — `F pending`).
 
 ## Outputs
 None (chat report only).

@@ -96,6 +96,12 @@
           },
           "conditions": {
             "type": "string"
+          },
+          "factory_version": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -105,6 +111,18 @@
         ],
         "additionalProperties": false
       }
+    },
+    "factory_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "factory_commit": {
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [

@@ -16,14 +16,18 @@ confidence and open questions, and report coverage. Completes P1.
 
 ## Required inputs
 - Mandatory P1 inputs: `00-intake/product-brief.md`, `00-intake/authorization.md`.
-- Step-1 output: `01-discovery/evidence.yaml` (≥1 `EV`) and `01-discovery/evidence/`.
+- Step-1 output: `01-discovery/evidence.yaml` (≥1 `EV`), `01-discovery/evidence/` and the checkpoint
+  `01-discovery/exploration-state.yaml` (screen inventory, edges and coverage per area seed the model).
 - Local only: raw sessions in `<p>/reference-app/raw/` (to locate observations; never committed).
 - Reading: `.factory/foundation/standards/evidence-standard.md`, `traceability-standard.md`, `ids.yaml`,
   `.factory/foundation/schemas/screens.schema.json`, `.factory/tools/apk-analysis/README.md` (only if static analysis is authorized).
 
 ## Prerequisites
 `F preflight <p> --skill app-analyze` passes: P1 `in_progress` / `rejected` / `stale` (not `not_started`:
-run `/app-discover` first); `evidence.yaml` has items; P0 approved.
+run `/app-discover` first); `evidence.yaml` has items; P0 approved; **discovery checkpoint closed**: the
+exploration frontier has no `untried` action and no `pending` screen, or the human accepted the coverage
+(`coverage_accepted: DEC-###` in `01-discovery/exploration-state.yaml`). Otherwise preflight reports
+`EXPLORATION`: stop and suggest `/app-next` (it resumes `/app-discover`).
 
 ## Allowed tools
 Read/Write/Edit; `F`; `.factory/bin/devicectl` with the same limits as `/app-discover` to close gaps (new
@@ -41,7 +45,8 @@ exact action; outputs only to git-ignored `reference-app/apk/` and `decompiled/`
 4. Authorized static analysis (optional): record findings in own words as new `EV` items of type
    `static_manifest` / `static_resource` / `static_code` with `authorization` naming the row. Never copy
    code, strings or resources into the repo.
-5. Write `01-discovery/discovery-report.md`: method and sessions, coverage per area, unreachable areas with
+5. Write `01-discovery/discovery-report.md`: method and sessions (from the checkpoint's `sessions`), coverage
+   per area (checkpoint `areas`; cite the coverage `DEC` if accepted), unreachable areas with
    reasons, low-confidence items, open `Q` — citing IDs, not restating YAML.
 6. `F trace <p>` (screens table) and protocol C: `F postflight <p> --skill app-analyze` → set P1
    `complete`. Commit `<slug>: P1 discovery model and report`.

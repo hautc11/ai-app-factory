@@ -16,10 +16,14 @@ Commands
                                       phase's final skill the phase validates as complete / in review.
   gatecheck <product> --gate G        Prepared gate record: pending, fresh fingerprints, full checklist, sections.
   status <product> [--json]           Phase states, gates, reviews, open questions/CRs, next action.
-  next <product> [--json]             Next action for /app-next: run_skill | prepare_gate | invalidate |
-                                      human_decision | blocked | done (with skill, phase, reason, blockers).
-  approve <product> --gate G|--cr CR --decision D --approver NAME --statement TEXT [--conditions C ...]
+  next <product> [--json]             Next action for /app-next: run_skill | apply_cr | invalidate |
+                                      human_decision | blocked | done (with skill, phase, task, checkpoint, reason,
+                                      blockers); resumes discovery/design/verification checkpoints batch by batch.
+  approve <product> [--gate G|--cr CR|--checkpoint DCn] --decision D [--approver NAME] --statement TEXT [--conditions C ...]
                                       Record a human decision (re-validates the gate first; used by /app-approve).
+                                      No target: the single pending item. No --approver: product.yaml product.approver.
+                                      Gate records store factory_version/factory_commit.
+  pending <product> [--json]          Items awaiting a human decision (gates with gatecheck, CRs, design checkpoints).
   cr-impact <product> --ids ID... [--artifacts P...]   Traced impact of a change (read-only).
   cr-new <product> --title T --change C --reason R --ids ID... [--artifacts P...]
                                       Create changes/CR-###.md (pending) with the traced impact (/app-change).
@@ -67,14 +71,19 @@ NOT_APPROVERS = {"claude", "claude-code", "agent", "assistant", "ai"}
 PLACEHOLDERS = ("<slug>", "YYYY-MM-DD", "<New Product Name>", "<Product name>")
 RESULT_COL = "Result (pass/fail/n.a.)"
 
-ID_RE = re.compile(r"^(EV|S|ST|F|FL|BR|E|NFR|T|TC|DEC|Q|CR)-\d{3,}$")
-ID_IN_TEXT = re.compile(r"(?<![\w-])(EV|S|ST|F|FL|BR|E|NFR|T|TC|DEC|Q|CR)-\d{3,}(?![\w-])")
+ID_RE = re.compile(r"^(EV|S|ST|F|FL|BR|E|NFR|T|TC|DEC|Q|CR|BUG)-\d{3,}$")
+ID_IN_TEXT = re.compile(r"(?<![\w-])(EV|S|ST|F|FL|BR|E|NFR|T|TC|DEC|Q|CR|BUG)-\d{3,}(?![\w-])")
 SPEC_KINDS = {"features": "F", "flows": "FL", "rules": "BR", "entities": "E", "nfrs": "NFR"}
 DONE_STATES = {"complete", "in_review", "approved", "stale", "rejected"}
 APPROVED = {"approved", "approved_with_conditions"}
 CHECK_CODES = {"STRUCTURE", "SCHEMA", "IDS", "BASIS", "TRACE_SPEC", "NO_UNKNOWN", "OFFLINE", "TRACE_DESIGN",
                "TRACE_TASKS", "TRACE_TESTS", "DEPENDENCIES", "TASKS_DONE", "TRACE_RESULTS", "APPROVAL",
-               "VERSION", "STALE", "LIFECYCLE", "PLACEHOLDER", "FOUNDATION", "REVIEW"}
+               "VERSION", "STALE", "LIFECYCLE", "PLACEHOLDER", "FOUNDATION", "REVIEW",
+               "EXPLORATION", "DESIGN_PROGRESS", "DEFECTS", "REGRESSION", "EQUIVALENCE"}
+OPEN_DEFECT = {"open", "fixing", "fixed", "blocked"}
+FIX_CAP = 3                      # fix iterations per defect before it is reported as a blocker
+EQUIV_STATUS = ("equivalent", "intentionally_different", "missing")
+RESUME_KINDS = {"exploration", "design", "verification"}
 
 
 # ── loading ──────────────────────────────────────────────────────────────────
@@ -127,6 +136,10 @@ class Foundation:
         self.registry = Registry().with_resources(
             [(s["$id"], Resource.from_contents(s)) for s in self.schemas.values()])
         self.phases = {p["id"]: p for p in self.workflow["phases"]}
+        # requirements added by a later factory version (`since`): relaxed for gates approved under an older one
+        self.code_since = {i["code"]: str(i["since"]) for i in self.gates["common"] + [x for v in self.gates["gates"].values() for x in v]
+                           if i.get("code") and i.get("since")}
+        self.output_since = {a["path"]: str(a["since"]) for p in self.workflow["phases"] for a in p["outputs"] if a.get("since")}
         self.order = [p["id"] for p in self.workflow["phases"]]
         self.skills_dir = skills
         reg = os.path.join(skills, "phase-skills.yaml")
@@ -232,6 +245,30 @@ def artifact_version(path):
     except Exception:
         return None
     return None
+
+
+def parse_version(v):
+    """'0.3.0' -> (0, 3, 0); None/'' -> (0,) (gate records written before 0.3.0 carry no factory_version)."""
+    try:
+        return tuple(int(x) for x in str(v).split(".")) if v else (0,)
+    except ValueError:
+        return (0,)
+
+
+def current_factory(product=None):
+    """(version, commit) of the factory in use: the product lock (.factory/manifest.yaml) when present,
+    else this installation's manifest / the factory repository's factory.yaml."""
+    cands = ([os.path.join(product, ".factory", "manifest.yaml")] if product else []) + \
+            [os.path.join(ROOT, "manifest.yaml"), os.path.join(ROOT, "factory.yaml")]
+    for c in cands:
+        if os.path.isfile(c):
+            try:
+                f = (load_yaml(c) or {}).get("factory") or {}
+            except Exception:
+                continue
+            if f.get("version"):
+                return str(f["version"]), f.get("commit")
+    return None, None
 
 
 # ── product model ────────────────────────────────────────────────────────────
@@ -384,7 +421,11 @@ class Product:
                     self.r.error("STRUCTURE", rel, f"mandatory input of {pid} missing")
             for a in ph["outputs"]:
                 if not self.exists(a["path"]):
-                    if state in DONE_STATES:
+                    if a.get("since") and self.relaxed(pid, str(a["since"])):
+                        self.r.warn("STRUCTURE", a["path"], f"output of {pid} added in factory {a['since']}; "
+                                    f"{self.f.gate_of(pid)} was approved under {self.approved_under(pid) or 'an older factory'} "
+                                    "(re-review recommended; add it only through a CR)")
+                    elif state in DONE_STATES:
                         self.r.error("STRUCTURE", a["path"], f"required output of {pid} missing (phase is {state})")
                     else:
                         self.r.info("STRUCTURE", a["path"], f"output of {pid} not yet created")
@@ -477,7 +518,7 @@ class Product:
         sites = {"01-discovery/evidence.yaml": "evidence", "01-discovery/screens.yaml": "screens",
                  "02-spec/spec.yaml": None, "04-architecture/backlog.yaml": "tasks",
                  "04-architecture/test-plan.yaml": "test_cases", "decisions.yaml": "decisions",
-                 "questions.yaml": "questions"}
+                 "questions.yaml": "questions", "06-verification/defects.yaml": "defects"}
         if rel not in sites:
             return False
         return sites[rel] is None or path[0] == sites[rel]
@@ -594,6 +635,8 @@ class Product:
             for t in tasks:
                 if t not in status:
                     self.emit("P5", "TASKS_DONE", ts, f"{t} has no status entry")
+                elif status[t] == "rework" and self.states.get("P6") in WORKING:
+                    self.r.warn("TASKS_DONE", ts, f"{t} is in rework for a P6 defect (allowed while P6 is {self.states['P6']})")
                 elif status[t] != "done":
                     self.emit("P5", "TASKS_DONE", ts, f"{t} is {status[t]}")
         if tr in self.data:
@@ -635,8 +678,14 @@ class Product:
             if status in APPROVED:
                 fps = fm.get("fingerprints") or {}
                 missing = [p for p in self.gate_scope(gate) if p not in fps]
+                cur = parse_version(current_factory(self.path)[0])
+                older = parse_version(fm.get("factory_version")) < cur
                 for m in missing:
-                    self.r.error("APPROVAL", rel, f"approved without fingerprint for {m}")
+                    if older:   # scope grew in a later factory version; the approval stays valid
+                        self.r.warn("APPROVAL", rel, f"{m} entered the scope of {gate} after its approval "
+                                    f"(factory {fm.get('factory_version') or '< 0.3.0'}); re-review recommended")
+                    else:
+                        self.r.error("APPROVAL", rel, f"approved without fingerprint for {m}")
                 stale, changed = False, set()
                 for path, fp in fps.items():
                     if not self.exists(path):
@@ -776,6 +825,310 @@ class Product:
         for _, msg in self.review_problems(phases):
             self.r.error("REVIEW", "reviews/", msg)
 
+    # factory-version validity of approvals -----------------------------------
+    def approved_under(self, phase):
+        """factory_version stored in the approved gate record covering `phase` (None if not approved;
+        '' when the record predates the field)."""
+        rec = self.gates.get(self.f.gate_of(phase))
+        if not rec or rec[1].get("status") not in APPROVED:
+            return None
+        return rec[1].get("factory_version") or ""
+
+    def relaxed(self, phase, since):
+        """A requirement introduced in factory `since` does not apply to a phase approved under an older
+        factory version (it stays valid; new requirements reach it only through a human-raised CR)."""
+        v = self.approved_under(phase)
+        return v is not None and parse_version(v) < parse_version(since)
+
+    def req(self, phase, code, where, msg):
+        since = self.f.code_since.get(code)
+        if since and self.relaxed(phase, since):
+            self.r.warn(code, where, f"{msg} [requirement of factory {since}; {self.f.gate_of(phase)} approved under "
+                                     f"{self.approved_under(phase) or '< ' + since} stays valid — re-review recommended]")
+        else:
+            self.emit(phase, code, where, msg)
+
+    # P1 discovery checkpoint --------------------------------------------------
+    EXPLORATION = "01-discovery/exploration-state.yaml"
+
+    def exploration_open(self):
+        """(untried frontier actions, pending screens, accepted DEC) of the discovery checkpoint."""
+        doc = self.data.get(self.EXPLORATION)
+        if not isinstance(doc, dict):
+            return None
+        untried = [f"{f.get('screen')}: {f.get('action')}" for f in doc.get("frontier") or []
+                   if isinstance(f, dict) and f.get("status") == "untried"]
+        pending = [s.get("key") for s in doc.get("screens") or [] if isinstance(s, dict) and s.get("status") == "pending"]
+        return {"untried": untried, "pending": pending, "accepted": doc.get("coverage_accepted"),
+                "visited": sum(1 for s in doc.get("screens") or [] if isinstance(s, dict) and s.get("status") == "visited")}
+
+    def exploration_problems(self):
+        """Why discovery may not finish yet ([] = frontier empty, or coverage accepted by a human DEC)."""
+        x = self.exploration_open()
+        if x is None:
+            return [f"{self.EXPLORATION} missing or unreadable"]
+        if x["accepted"]:
+            return [] if x["accepted"] in self.defs else [f"coverage_accepted {x['accepted']} is not a recorded decision"]
+        out = []
+        if not x["visited"]:
+            out.append("no screen explored yet")
+        if x["untried"]:
+            out.append(f"{len(x['untried'])} untried frontier action(s), e.g. {x['untried'][0]}")
+        if x["pending"]:
+            out.append(f"{len(x['pending'])} pending screen(s): {', '.join(x['pending'][:5])}")
+        return out
+
+    def check_exploration(self):
+        rel = self.EXPLORATION
+        doc = self.data.get(rel)
+        if not isinstance(doc, dict):
+            return
+        keys = {s.get("key") for s in doc.get("screens") or [] if isinstance(s, dict)}
+        areas = {a.get("key") for a in doc.get("areas") or [] if isinstance(a, dict)}
+        for s in doc.get("screens") or []:
+            if isinstance(s, dict):
+                if s.get("area") and s["area"] not in areas:
+                    self.r.error("EXPLORATION", rel, f"screen {s.get('key')}: unknown area {s['area']}")
+                if s.get("status") == "visited" and not s.get("evidence"):
+                    self.r.warn("EXPLORATION", rel, f"screen {s.get('key')} visited without evidence")
+        for f in doc.get("frontier") or []:
+            if isinstance(f, dict):
+                if f.get("screen") not in keys:
+                    self.r.error("EXPLORATION", rel, f"frontier action on unknown screen {f.get('screen')}")
+                if f.get("status") == "skipped" and not f.get("note"):
+                    self.r.error("EXPLORATION", rel, f"skipped action '{f.get('action')}' on {f.get('screen')} needs a note")
+        for e in doc.get("edges") or []:
+            if isinstance(e, dict):
+                for end in ("from", "to"):
+                    if e.get(end) not in keys:
+                        self.r.error("EXPLORATION", rel, f"edge {e.get('from')} -> {e.get('to')}: unknown screen {e.get(end)}")
+        lp = doc.get("last_position")
+        if isinstance(lp, dict) and lp.get("screen") not in keys:
+            self.r.error("EXPLORATION", rel, f"last_position {lp.get('screen')} is not a known screen")
+        acc = doc.get("coverage_accepted")
+        if acc and acc in self.defs and self.dec_category(acc) != "scope":
+            self.r.error("EXPLORATION", rel, f"coverage_accepted {acc} must be a scope decision")
+        if self.states.get("P1") in DONE_STATES:
+            for msg in self.exploration_problems():
+                self.req("P1", "EXPLORATION", rel, f"discovery incomplete: {msg} — continue /app-discover, or the "
+                         "human accepts the coverage (DEC, coverage_accepted)")
+
+    # P3 design checkpoints ----------------------------------------------------
+    DESIGN_PROGRESS = "03-design/design-progress.yaml"
+
+    def checkpoints(self):
+        doc = self.data.get(self.DESIGN_PROGRESS)
+        return [c for c in (doc or {}).get("checkpoints") or [] if isinstance(c, dict)] if isinstance(doc, dict) else []
+
+    def design_problems(self):
+        """Why G2 cannot be prepared yet (checkpoint order, acceptance, flow coverage)."""
+        cps = self.checkpoints()
+        by = {c.get("id"): c for c in cps}
+        out = []
+        if "DC1" not in by:
+            return ["DC1 (visual direction) is not planned yet"]
+        for c in cps:
+            if c.get("status") != "accepted":
+                out.append(f"{c.get('id')} is {c.get('status')}")
+        covered = {f for c in cps if c.get("status") == "accepted" for f in c.get("flows") or []}
+        for fl in self.in_scope("flows"):
+            if fl.get("id") not in covered:
+                out.append(f"in-scope flow {fl.get('id')} is in no accepted checkpoint")
+        return out
+
+    def check_design_progress(self):
+        rel = self.DESIGN_PROGRESS
+        if rel not in self.data:
+            return
+        cps = self.checkpoints()
+        ids = [c.get("id") for c in cps]
+        for d in sorted({i for i in ids if ids.count(i) > 1}):
+            self.r.error("DESIGN_PROGRESS", rel, f"duplicate checkpoint {d}")
+        dc1 = next((c for c in cps if c.get("id") == "DC1"), None)
+        flows = {f.get("id") for f in self.in_scope("flows")}
+        for c in cps:
+            cid, kind, st = c.get("id"), c.get("kind"), c.get("status")
+            if (cid == "DC1") != (kind == "visual_direction"):
+                self.r.error("DESIGN_PROGRESS", rel, f"{cid}: DC1 and only DC1 is the visual_direction checkpoint")
+            if kind == "flow":
+                if not c.get("flows"):
+                    self.r.error("DESIGN_PROGRESS", rel, f"{cid}: a flow checkpoint names its FL")
+                for f in c.get("flows") or []:
+                    if f not in flows:
+                        self.r.warn("DESIGN_PROGRESS", rel, f"{cid}: {f} is not an in-scope flow")
+                if st != "planned" and (dc1 or {}).get("status") != "accepted":
+                    self.r.error("DESIGN_PROGRESS", rel, f"{cid} is {st} before DC1 (visual direction) was accepted")
+            dec = c.get("decision")
+            if st in ("accepted", "changes_requested"):
+                if not isinstance(dec, dict) or dec.get("decision") != st:
+                    self.r.error("DESIGN_PROGRESS", rel, f"{cid} is {st} without a matching human decision "
+                                 "(record it with `factory approve . --checkpoint`)")
+                elif str(dec.get("by", "")).strip().lower() in NOT_APPROVERS:
+                    self.r.error("DESIGN_PROGRESS", rel, f"{cid}: decided by {dec.get('by')!r} — only a human decides")
+            if st in ("awaiting_review", "accepted") and not c.get("screenshots"):
+                self.r.warn("DESIGN_PROGRESS", rel, f"{cid}: no screenshots listed for the review")
+        if self.states.get("P3") in DONE_STATES:
+            for msg in self.design_problems():
+                self.req("P3", "DESIGN_PROGRESS", rel, msg)
+
+    # P6 defects, regression, equivalence --------------------------------------
+    DEFECTS = "06-verification/defects.yaml"
+    EQUIVALENCE = "06-verification/equivalence-report.md"
+
+    def defects(self):
+        return self.items(self.DEFECTS, "defects")
+
+    def task_states(self):
+        return {t.get("id"): t for t in self.items("05-implementation/task-status.yaml", "tasks")}
+
+    def check_defects(self):
+        rel = self.DEFECTS
+        if rel not in self.data:
+            return
+        runs = [r.get("id") for r in self.items("06-verification/test-results.yaml", "runs")]
+        tasks = self.task_states()
+        rework_needed = {}
+        for d in self.defects():
+            i, st, rca = d.get("id"), d.get("status"), d.get("rca") or {}
+            cls = rca.get("class") if isinstance(rca, dict) else None
+            if st != "open" and not cls:
+                self.r.error("DEFECTS", rel, f"{i} is {st} without a root-cause analysis (rca)")
+            if cls == "implementation" and st in ("open", "fixing"):
+                if not d.get("task"):
+                    self.r.error("DEFECTS", rel, f"{i}: implementation defect names no task (task: [T-###])")
+                for t in d.get("task") or []:
+                    rework_needed.setdefault(t, []).append(i)
+            if st in ("fixed", "verified") and cls != "implementation":
+                self.r.error("DEFECTS", rel, f"{i} is {st} but rca class is {cls} (only implementation defects are fixed in code)")
+            if st in ("fixed", "verified") and not d.get("fix_commits"):
+                self.r.error("DEFECTS", rel, f"{i} is {st} without fix_commits")
+            if st == "verified":
+                v = d.get("verified_in_run")
+                if v not in runs:
+                    self.r.error("DEFECTS", rel, f"{i} verified_in_run {v!r} is not a recorded run")
+            if st == "cr":
+                if cls not in ("test", "spec"):
+                    self.r.error("DEFECTS", rel, f"{i}: status cr needs rca class test or spec")
+                if not d.get("cr"):
+                    self.r.error("DEFECTS", rel, f"{i}: status cr names no CR")
+            if st == "blocked" and not d.get("blocker"):
+                self.r.error("DEFECTS", rel, f"{i}: blocked without a blocker description")
+            if (d.get("fix_iterations") or 0) >= FIX_CAP and st in ("open", "fixing"):
+                self.r.error("DEFECTS", rel, f"{i}: {FIX_CAP} fix iterations used — set blocked and report to the human")
+            if d.get("found_in_run") and d["found_in_run"] not in runs:
+                self.r.warn("DEFECTS", rel, f"{i}: found_in_run {d['found_in_run']} is not a recorded run")
+        ts = "05-implementation/task-status.yaml"
+        for t, bugs in sorted(rework_needed.items()):
+            if t in tasks and tasks[t].get("status") not in ("rework", "in_progress"):
+                self.emit("P6", "DEFECTS", ts, f"{t} must be in rework for {', '.join(bugs)} (is {tasks[t].get('status')})")
+        for t, row in tasks.items():
+            if row.get("status") == "rework" and t not in rework_needed:
+                self.r.error("DEFECTS", ts, f"{t} is in rework but no open implementation defect names it")
+        if self.states.get("P6") in DONE_STATES:
+            for msg in self.defect_problems():
+                self.req("P6", "DEFECTS", rel, msg)
+
+    def defect_problems(self):
+        """Defects that block G4: anything not verified, or not resolved by an approved/applied CR."""
+        out = []
+        for d in self.defects():
+            st = d.get("status")
+            if st in OPEN_DEFECT:
+                out.append(f"{d.get('id')} is {st}")
+            elif st == "cr":
+                c = self.crs.get(d.get("cr"))
+                if not c or c[1].get("status") not in ("approved", "applied"):
+                    out.append(f"{d.get('id')} waits for {d.get('cr')} ({c[1].get('status') if c else 'missing'})")
+        return out
+
+    def regression_problems(self):
+        """G4 needs a final full regression run: latest run kind regression, every TC pass, after every fix."""
+        runs = self.items("06-verification/test-results.yaml", "runs")
+        if not runs:
+            return ["no test runs recorded"]
+        last = runs[-1]
+        out = []
+        if last.get("kind") != "regression":
+            out.append(f"latest run {last.get('id')} is {last.get('kind') or 'unspecified'}, not a full regression run")
+        res = {r.get("tc"): r.get("result") for r in last.get("results") or [] if isinstance(r, dict)}
+        tcs = [t.get("id") for t in self.items("04-architecture/test-plan.yaml", "test_cases")]
+        bad = [f"{tc}:{res.get(tc, 'missing')}" for tc in tcs if res.get(tc) != "pass"]
+        if bad:
+            out.append(f"{last.get('id')} does not pass every TC ({', '.join(bad[:6])})")
+        for d in self.defects():   # a fix after the last run: the regression run must come after it
+            if d.get("status") == "fixed":
+                out.append(f"{d.get('id')} fixed but not retested (run the regression after the last fix)")
+        return out
+
+    def check_regression(self):
+        if self.states.get("P6") in DONE_STATES and "06-verification/test-results.yaml" in self.data:
+            for msg in self.regression_problems():
+                self.req("P6", "REGRESSION", "06-verification/test-results.yaml", msg)
+
+    def equivalence_rows(self):
+        fm_body = self.md.get(self.EQUIVALENCE)
+        if not fm_body:
+            return None
+        sec = md_section(fm_body[1] or "", "Equivalence") or ""
+        rows = []
+        for header, rs in md_tables(sec):
+            if "ID" in header and "Status" in header:
+                k, s = header.index("ID"), header.index("Status")
+                for r in rs:
+                    rows.append({"id": r[k] if k < len(r) else "", "status": (r[s] if s < len(r) else "").strip().lower(),
+                                 "row": r, "header": header})
+        return rows, sec
+
+    def equivalence_problems(self):
+        got = self.equivalence_rows()
+        if got is None:
+            return [f"{self.EQUIVALENCE} missing"], []
+        rows, sec = got
+        errs, warns = [], []
+        need = [it.get("id") for key in ("features", "flows", "rules") for it in self.in_scope(key)]
+        seen = {}
+        for r in rows:
+            seen.setdefault(r["id"], []).append(r)
+        for i in need:
+            if i not in seen:
+                errs.append(f"no row for in-scope {i}")
+        for i, rs in seen.items():
+            if len(rs) > 1:
+                errs.append(f"{i} has {len(rs)} rows")
+            if i not in need:
+                warns.append(f"row {i} is not an in-scope F/FL/BR")
+            for r in rs:
+                if r["status"] not in EQUIV_STATUS:
+                    errs.append(f"{i}: status {r['status']!r} is not one of {'/'.join(EQUIV_STATUS)}")
+                elif r["status"] == "missing":
+                    errs.append(f"{i}: behavior missing in the new app")
+                elif r["status"] == "intentionally_different":
+                    cites = [m.group(0) for m in ID_IN_TEXT.finditer(" ".join(r["row"])) if m.group(0).split("-")[0] in ("DEC", "CR")]
+                    ok = [c for c in cites if c in self.defs and (not c.startswith("CR-")
+                          or self.crs.get(c, (None, {}))[1].get("status") in ("approved", "applied"))]
+                    if not ok:
+                        errs.append(f"{i}: intentionally_different must cite a recorded DEC or an approved CR")
+                ev = [m.group(0) for m in ID_IN_TEXT.finditer(" ".join(r["row"])) if m.group(0).startswith("EV-")]
+                if not ev:
+                    warns.append(f"{i}: no reference evidence (EV-###) cited")
+        good = sum(1 for i in need if i in seen and seen[i][0]["status"] in ("equivalent", "intentionally_different"))
+        pct = round(100.0 * good / len(need)) if need else 100
+        m = re.search(r"Coverage:\s*(\d+(?:\.\d+)?)\s*%", sec)
+        if not m:
+            errs.append(f"coverage line missing (expected 'Coverage: {pct}%')")
+        elif abs(float(m.group(1)) - pct) > 0.5:
+            errs.append(f"coverage states {m.group(1)}% but rows give {pct}% ({good}/{len(need)})")
+        return errs, warns
+
+    def check_equivalence(self):
+        if self.EQUIVALENCE not in self.md:
+            return
+        errs, warns = self.equivalence_problems()
+        for w in warns:
+            self.r.warn("EQUIVALENCE", self.EQUIVALENCE, w)
+        for e in errs:
+            self.req("P6", "EQUIVALENCE", self.EQUIVALENCE, e)
+
     def run(self):
         self.load()
         self.check_structure()
@@ -786,6 +1139,11 @@ class Product:
         self.check_design()
         self.check_plan()
         self.check_execution()
+        self.check_exploration()
+        self.check_design_progress()
+        self.check_defects()
+        self.check_regression()
+        self.check_equivalence()
         self.check_approvals()
         self.check_reviews()
 
@@ -867,6 +1225,40 @@ def check_foundation(fnd: Foundation, rep: Report):
         except Exception as e:
             rep.error("FOUNDATION", f"schemas/{name}", str(e))
     check_skills(fnd, rep)
+    check_design_system(rep)
+
+
+def check_design_system(rep, root=ROOT):
+    """Fingerprinted Master Design System files vs the latest approved review record
+    (foundation/design-system/review/ds-review-v*.md). A change covered by a pending review is a warning
+    (not distributable until a human approves it); an uncovered change is an error."""
+    d = os.path.join(root, "foundation", "design-system", "review")
+    recs = []
+    for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        m = re.fullmatch(r"ds-review-v(\d+(?:\.\d+)+)\.md", fn)
+        if m:
+            fm, _ = split_frontmatter(os.path.join(d, fn))
+            recs.append((parse_version(m.group(1)), fn, fm or {}))
+    recs.sort(key=lambda r: r[0])
+    approved = [r for r in recs if r[2].get("status") in APPROVED]
+    if not approved:
+        return
+    _, fn, fm = approved[-1]
+    fps = {k: v for k, v in (fm.get("fingerprints") or {}).items()}
+    if IN_PRODUCT:
+        return   # products receive only approved, unchanged files (factory manifest integrity: doctor)
+    changed = [k for k, h in fps.items() if not os.path.isfile(os.path.join(root, k)) or sha256_file(os.path.join(root, k)) != h]
+    if not changed:
+        return
+    pend = [r for r in recs if r[0] > approved[-1][0] and r[2].get("status") == "pending"
+            and all(os.path.isfile(os.path.join(root, k)) and sha256_file(os.path.join(root, k)) == h
+                    for k, h in (r[2].get("fingerprints") or {}).items())]
+    if pend:
+        rep.warn("FOUNDATION", f"design-system/review/{pend[-1][1]}", f"pending human approval; {', '.join(changed)} "
+                 f"differ from approved {fn}: products cannot receive this factory version until it is approved")
+    else:
+        rep.error("FOUNDATION", "design-system", f"{', '.join(changed)} changed since approved {fn} without a "
+                  "review record (/factory-design-system creates one)")
 
 
 def cmd_fingerprint(fnd, product, gate):
@@ -1010,7 +1402,7 @@ def present(prod, spec, rep, code="PHASE", strict=True):
         return False
     if rel.endswith("/"):
         files = [f for _, _, fs in os.walk(prod.p(rel)) for f in fs if f not in (".gitkeep", ".DS_Store")]
-        if not files:
+        if not files and not spec.get("may_be_empty"):
             rep.error(code, rel, "directory has no files")
         return len(rep.errors) == before
     with open(prod.p(rel), encoding="utf-8") as f:
@@ -1022,7 +1414,7 @@ def present(prod, spec, rep, code="PHASE", strict=True):
         except Exception as e:
             items = None
             rep.error(code, rel, f"cannot parse: {e}")
-        if not items:
+        if not items and not (spec.get("may_be_empty") and isinstance(items, list)):
             rep.error(code, rel, f"'{spec['key']}' is empty")
     if strict:
         for ph in PLACEHOLDERS:
@@ -1089,6 +1481,11 @@ def cmd_preflight(fnd, product, skill, rep):
     st = prod.states
     state = st[pid]
     allowed = STARTABLE if step == 1 else WORKING
+    rework = rework_mode(fnd, prod, sk)
+    if rework:
+        allowed = allowed | {"complete"}
+        rep.info("PHASE", "05-implementation/task-status.yaml", f"defect rework during {rework}: tasks "
+                 f"{', '.join(task_progress(prod)['rework'])} (lifecycle.md §Defect rework)")
     if state not in allowed:
         why = {"in_review": f"awaiting the human decision on {fnd.gate_of(pid)}; nothing to do until it is recorded",
                "approved": "approved; changes need an approved CR first (the phase then becomes stale)",
@@ -1102,6 +1499,8 @@ def cmd_preflight(fnd, product, skill, rep):
         if st[up] in WORKING:
             rep.error("PHASE", "status.yaml", f"upstream {up} is {st[up]}; finish it first")
     for other in fnd.order:
+        if rework and other == rework:
+            continue
         if other != pid and other not in fnd.upstream(pid) and st[other] in ("in_progress", "rejected"):
             rep.error("PHASE", "status.yaml", f"{other} is {st[other]}: only one phase at a time (workflow.md)")
     for rel in fnd.phases[pid]["inputs"]:
@@ -1109,8 +1508,12 @@ def cmd_preflight(fnd, product, skill, rep):
             rep.error("PHASE", rel, f"mandatory input of {pid} missing")
     for r in sk.get("requires") or []:
         present(prod, r, rep, strict=False)
+    if sk.get("after") == "exploration":
+        for msg in prod.exploration_problems():
+            rep.error("EXPLORATION", Product.EXPLORATION, f"{msg}: discovery continues with /app-discover until the "
+                      "frontier is empty or the human accepts the coverage (DEC in coverage_accepted)")
     cur = prod.data["status.yaml"].get("current_phase")
-    if cur != pid:
+    if cur != pid and not rework:
         rep.info("PHASE", "status.yaml", f"current_phase is {cur}; set it to {pid} when starting")
     own = {a["path"] for a in fnd.phases[pid]["outputs"]}
     for i in full.items:
@@ -1132,7 +1535,7 @@ def cmd_postflight(fnd, product, skill, rep):
     prod = Product(product, fnd, full, assume=assume)
     prod.run()
     actual = prod.actual.get(pid)
-    if actual not in WORKING:
+    if actual not in WORKING and not (actual == "complete" and rework_mode(fnd, prod, sk, after=True)):
         rep.error("PHASE", "status.yaml", f"{pid} is {actual}; the skill sets it to in_progress when it starts")
     for spec in sk.get("produces") or []:
         present(prod, spec, rep)
@@ -1212,7 +1615,8 @@ def next_action(fnd, prod, rep=None):
     for v in by_phase.values():
         v.sort(key=lambda x: x[0])
     out = lambda action, reason, **kw: dict({"action": action, "skill": None, "phase": None, "gate": None,
-                                              "task": None, "cr": None, "reason": reason, "blockers": []}, **kw)
+                                              "task": None, "cr": None, "checkpoint": None, "reason": reason,
+                                              "blockers": []}, **kw)
     pending = sorted(g for g, (_, fm) in prod.gates.items() if fm.get("status") == "pending")
     pend_cr = sorted(c for c, (_, fm) in prod.crs.items() if fm.get("status") == "pending")
     if pending or pend_cr:
@@ -1237,6 +1641,9 @@ def next_action(fnd, prod, rep=None):
             continue
         skills = by_phase.get(pid, [])
         for _, name, sk in skills:
+            r = resume_action(fnd, prod, pid, name, sk, out, reg)
+            if r:
+                return r
             if sk.get("per_task"):
                 tp = task_progress(prod)
                 if tp["total"] and tp["done"] < tp["total"]:
@@ -1270,6 +1677,75 @@ def next_action(fnd, prod, rep=None):
     return out("blocked", "no phase can start or continue", blockers=blockers)
 
 
+def resume_action(fnd, prod, pid, name, sk, out, reg):
+    """Checkpointed work inside a phase (registry `resume`): the next batch, a checkpoint decision or a
+    defect-loop step. None when the checkpoint is closed (the normal produces/review/finish logic follows)."""
+    kind = sk.get("resume")
+    if kind == "exploration":
+        probs = prod.exploration_problems()
+        if probs:
+            x = prod.exploration_open() or {}
+            doc = prod.data.get(Product.EXPLORATION) or {}
+            lp = (doc.get("last_position") or {}).get("screen") if isinstance(doc, dict) else None
+            return out("run_skill", f"{pid}: next discovery batch — {'; '.join(probs)}"
+                       + (f"; resume at {lp}" if lp else ""), skill=name, phase=pid)
+    elif kind == "design":
+        cps = prod.checkpoints()
+        for c in cps:
+            if c.get("status") == "awaiting_review":
+                return out("human_decision", f"design checkpoint {c.get('id')} awaiting the human decision on {c.get('id')}",
+                           phase=pid, checkpoint=c.get("id"),
+                           blockers=[f"/app-approve {c.get('id')} <accepted|changes_requested> <your name>"])
+        for st, verb in (("changes_requested", "rework"), ("in_progress", "continue"), ("planned", "design")):
+            c = next((c for c in cps if c.get("status") == st), None)
+            if c:
+                what = "visual direction" if c.get("kind") == "visual_direction" else ", ".join(c.get("flows") or [])
+                return out("run_skill", f"{pid}: {verb} {c.get('id')} ({what})", skill=name, phase=pid, checkpoint=c.get("id"))
+        if not any(c.get("id") == "DC1" for c in cps):
+            return out("run_skill", f"{pid}: start DC1 visual direction (brand brief, theme, 2-3 key screens)",
+                       skill=name, phase=pid, checkpoint="DC1")
+        covered = {f for c in cps for f in c.get("flows") or []}
+        todo = [f.get("id") for f in prod.in_scope("flows") if f.get("id") not in covered]
+        if todo:
+            n = max(int(c.get("id", "DC0")[2:] or 0) for c in cps) + 1
+            return out("run_skill", f"{pid}: next flow checkpoint DC{n} for {todo[0]} ({len(todo)} flow(s) left)",
+                       skill=name, phase=pid, checkpoint=f"DC{n}")
+    elif kind == "verification":
+        defects = prod.defects()
+        tp = task_progress(prod)
+        impl = next((n for n, s in reg.items() if s.get("per_task") and s.get("phase") in fnd.phases[pid]["depends_on"]), None)
+        for d in defects:
+            if d.get("status") == "blocked":
+                return out("blocked", f"{pid}: {d.get('id')} is blocked after {d.get('fix_iterations') or 0} fix "
+                           "iteration(s) — the human decides (DEC, or /app-change)", phase=pid,
+                           blockers=[f"{d.get('id')}: {d.get('blocker')}"])
+        for d in defects:
+            if d.get("status") == "open" and not d.get("rca"):
+                return out("run_skill", f"{pid}: root-cause analysis for {d.get('id')} ({d.get('title')})", skill=name, phase=pid)
+        if tp["rework"] and impl:
+            t = tp["next"] or tp["rework"][0]   # a task already in progress first, then the first rework task
+            bugs = [d.get("id") for d in defects if t in (d.get("task") or []) and d.get("status") in ("open", "fixing")]
+            it = max([(d.get("fix_iterations") or 0) for d in defects if d.get("id") in bugs] or [0]) + 1
+            return out("run_skill", f"{pid}: rework {t} for {', '.join(bugs) or 'a defect'} (fix iteration {it}/{FIX_CAP}) "
+                       f"with /{impl}", skill=impl, phase=fnd.phases[pid]["depends_on"][0], task=t)
+        for d in defects:
+            if d.get("status") in ("open", "fixing") and (d.get("rca") or {}).get("class") == "implementation":
+                return out("run_skill", f"{pid}: {d.get('id')} has an implementation RCA; set its tasks to rework",
+                           skill=name, phase=pid)
+            if d.get("status") == "fixed":
+                return out("run_skill", f"{pid}: retest {d.get('id')} (targeted run of {', '.join(d.get('tc') or [])})",
+                           skill=name, phase=pid)
+        if all(present(prod, x, Report()) for x in sk.get("produces") or []):
+            eq, _ = prod.equivalence_problems()
+            if eq:
+                return out("run_skill", f"{pid}: complete the equivalence report — {eq[0]}"
+                           + (f" (+{len(eq) - 1} more)" if len(eq) > 1 else ""), skill=name, phase=pid)
+            rg = prod.regression_problems()
+            if rg:
+                return out("run_skill", f"{pid}: full regression run before G4 — {rg[0]}", skill=name, phase=pid)
+    return None
+
+
 def task_progress(prod):
     """Backlog tasks vs task-status: counts, the next ready task (in_progress first, then the first todo
     whose depends_on are all done, in backlog order) and why remaining tasks are not ready."""
@@ -1277,7 +1753,8 @@ def task_progress(prod):
     status = {t.get("id"): t.get("status") for t in prod.items("05-implementation/task-status.yaml", "tasks")}
     st = {t.get("id"): status.get(t.get("id"), "todo") for t in backlog}
     done = {i for i, s in st.items() if s == "done"}
-    nxt = next((t.get("id") for t in backlog if st[t.get("id")] == "in_progress"), None)
+    rework = [t.get("id") for t in backlog if st[t.get("id")] == "rework"]
+    nxt = next((t.get("id") for t in backlog if st[t.get("id")] == "in_progress"), None) or (rework[0] if rework else None)
     blocked = []
     for t in backlog:
         i = t.get("id")
@@ -1289,7 +1766,20 @@ def task_progress(prod):
                 nxt = i
             elif missing:
                 blocked.append(f"{i} waits for {', '.join(missing)}")
-    return {"total": len(backlog), "done": len(done), "next": nxt, "blocked": blocked}
+    return {"total": len(backlog), "done": len(done), "next": nxt, "blocked": blocked, "rework": rework}
+
+
+def rework_mode(fnd, prod, sk, after=False):
+    """Defect rework (lifecycle.md): a per-task skill of a `complete` non-gated phase may run again while the
+    phase that verifies it is working and tasks are in `rework`. Returns that verifying phase, else None."""
+    pid = sk.get("phase")
+    if not sk.get("per_task") or prod.states.get(pid) != "complete" or fnd.phases[pid].get("gate"):
+        return None
+    for d in sorted(fnd.downstream(pid), key=fnd.order.index):
+        if pid in fnd.phases[d]["depends_on"] and prod.states.get(d) in WORKING:
+            if after or task_progress(prod)["rework"]:
+                return d
+    return None
 
 
 def next_task(fnd, product):
@@ -1322,6 +1812,8 @@ def cmd_status(fnd, product, as_json=False):
                           "decided_at": prod.gates.get(fnd.gate_of(p), (None, {}))[1].get("decided_at")} for p in fnd.order},
            "reviews": {s: {"latest": v[-1][1], "verdict": v[-1][2].get("verdict")} for s, v in sorted(prod.reviews.items())},
            "factory": factory_info(prod.path),
+           "re_review_recommended": re_review_info(prod.path),
+           "approved_under": {p: prod.approved_under(p) for p in fnd.order if prod.approved_under(p) is not None},
            "open_questions": [q.get("id") for q in qs], "open_change_requests": crs,
            "next_actions": st.get("next_actions") or [],
            "check": {"errors": len(rep.errors), "warnings": sum(1 for i in rep.items if i["level"] == "warning")},
@@ -1338,6 +1830,9 @@ def cmd_status(fnd, product, as_json=False):
         print(f"  {p} {fnd.phases[p]['name']:<32} {v['state']:<12} {v['gate'] or ''} {v['gate_status'] or ''}{dec}")
     for s, v in out["reviews"].items():
         print(f"review: {s} {v['verdict']} ({v['latest']})")
+    for r in out["re_review_recommended"]:
+        print(f"re-review recommended: {r.get('phase')} ({r.get('gate')}, approved under factory "
+              f"{r.get('approved_under') or '< 0.3.0'}) — factory {r.get('factory_version')}: {r.get('reason')}")
     print(f"open questions: {', '.join(out['open_questions']) or '—'}")
     print(f"open change requests: {', '.join(f'{k} ({v})' for k, v in crs.items()) or '—'}")
     tp = out["tasks"]
@@ -1350,6 +1845,14 @@ def cmd_status(fnd, product, as_json=False):
     for b in out["next_detail"]["blockers"]:
         print(f"  blocker: {b}")
     return 0
+
+
+def re_review_info(path):
+    """`re_review_recommended` entries written by /factory-update into the product lock (never invalidations)."""
+    try:
+        return list((load_yaml(os.path.join(path, ".factory", "manifest.yaml")) or {}).get("re_review_recommended") or [])
+    except Exception:
+        return []
 
 
 def factory_info(path):
@@ -1380,20 +1883,86 @@ def _write_frontmatter(path, fm, body):
         f.write("---\n" + yaml.safe_dump(fm, sort_keys=False, allow_unicode=True, width=1000) + "---" + body)
 
 
-def cmd_approve(fnd, product, gate, cr, decision, approver, statement, conditions, date):
-    """Record a human decision. Re-validates the gate; refuses anything ambiguous. Exit 1 on refusal."""
-    approver = (approver or "").strip()
+def registered_approver(product):
+    """product.approver from .factory/product.yaml (registered once at /factory-new), or None."""
+    try:
+        a = ((load_yaml(os.path.join(product, ".factory", "product.yaml")) or {}).get("product") or {}).get("approver")
+    except Exception:
+        return None
+    a = str(a).strip() if a else ""
+    return a if a and a not in PLACEHOLDERS and a.lower() not in NOT_APPROVERS and not a.startswith("<") else None
+
+
+def pending_items(fnd, product):
+    """Everything waiting for a human decision: pending gates (with their gatecheck result), pending CRs and
+    design checkpoints awaiting review. Used by /app-approve without arguments."""
+    rep = Report()
+    prod = Product(product, fnd, rep)
+    prod.run()
+    out = []
+    for g, (rel, fm) in sorted(prod.gates.items()):
+        if fm.get("status") == "pending":
+            gc = Report()
+            cmd_gatecheck(fnd, product, g, gc)
+            out.append({"kind": "gate", "id": g, "file": rel, "covers": fnd.workflow["gates"][g]["covers"],
+                        "commit": fm.get("commit"), "decisions": ["approved", "approved_with_conditions", "rejected"],
+                        "gatecheck": "OK" if not gc.errors else f"FAIL ({len(gc.errors)} error(s))",
+                        "gatecheck_errors": [f"[{i['code']}] {i['file']}: {i['message']}" for i in gc.errors]})
+    for c, (rel, fm) in sorted(prod.crs.items()):
+        if fm.get("status") == "pending":
+            out.append({"kind": "cr", "id": c, "file": rel, "title": fm.get("title"),
+                        "affects": fm.get("affects_artifacts") or [], "decisions": ["approved", "rejected"]})
+    for cp in prod.checkpoints():
+        if cp.get("status") == "awaiting_review":
+            out.append({"kind": "checkpoint", "id": cp.get("id"), "file": Product.DESIGN_PROGRESS,
+                        "title": "visual direction" if cp.get("kind") == "visual_direction" else ", ".join(cp.get("flows") or []),
+                        "screenshots": cp.get("screenshots") or [], "decisions": ["accepted", "changes_requested"]})
+    return out
+
+
+def cmd_pending(fnd, product, as_json=False):
+    items = pending_items(fnd, product)
+    appr = registered_approver(product)
+    if as_json:
+        print(json.dumps({"pending": items, "registered_approver": appr}, indent=2))
+        return 0
+    if not items:
+        print("nothing is waiting for a human decision")
+    for i in items:
+        extra = (f" covers {', '.join(i['covers'])} @ {i['commit']} — gatecheck {i['gatecheck']}" if i["kind"] == "gate"
+                 else f" — {i.get('title')}")
+        print(f"{i['kind']} {i['id']} ({i['file']}){extra}; decisions: {' | '.join(i['decisions'])}")
+        for e in i.get("gatecheck_errors") or []:
+            print(f"  {e}")
+    print(f"registered approver: {appr or '— (the human states their name)'}")
+    return 0
+
+
+def cmd_approve(fnd, product, gate, cr, decision, approver, statement, conditions, date, checkpoint=None):
+    """Record a human decision. Re-validates the gate; refuses anything ambiguous. Exit 1 on refusal.
+    Without --gate/--cr/--checkpoint the single pending item is decided (refused when there are 0 or several).
+    Without --approver the name registered in .factory/product.yaml is used; --statement (the human's own
+    words in chat) is always required — never inferred from the git identity."""
+    approver = (approver or "").strip() or (registered_approver(product) or "")
     statement = (statement or "").strip()
     date = date or _dt.date.today().isoformat()
     def refuse(msg):
         print(f"REFUSED: {msg}")
         return 1
+    if not (gate or cr or checkpoint):
+        items = pending_items(fnd, product)
+        if len(items) != 1:
+            return refuse(f"{len(items)} item(s) pending ({', '.join(i['id'] for i in items) or 'none'}); name the gate, CR or checkpoint")
+        kind, ident = items[0]["kind"], items[0]["id"]
+        gate, cr, checkpoint = (ident if kind == "gate" else None), (ident if kind == "cr" else None), (ident if kind == "checkpoint" else None)
     if not approver or approver.lower() in NOT_APPROVERS or approver in PLACEHOLDERS:
         return refuse("an approver name stated by the human is required (never the agent)")
     if not statement:
         return refuse("--statement must quote the human's decision verbatim")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         return refuse(f"bad date {date!r}")
+    if checkpoint:
+        return _approve_checkpoint(product, checkpoint, decision, approver, statement, date, refuse)
     if cr:
         rel = f"changes/{cr}.md"
         if decision not in ("approved", "rejected"):
@@ -1421,7 +1990,9 @@ def cmd_approve(fnd, product, gate, cr, decision, approver, statement, condition
         return refuse(f"{gate} does not pass gatecheck; re-prepare it (/app-review prepare {gate}) before deciding")
     rel = os.path.join(product, "gates", f"{gate}.md")
     fm, body = split_frontmatter(rel)
-    fm.update(status=decision, approver=approver, decided_at=date, conditions="; ".join(conditions) or None)
+    fv, fc = current_factory(product)
+    fm.update(status=decision, approver=approver, decided_at=date, conditions="; ".join(conditions) or None,
+              factory_version=fv, factory_commit=fc)
     sec = "## Decision (human)"
     quote = f"\n> {statement}\n\n— {approver}, {date} ({decision})\n"
     body = body.replace(sec, sec + quote, 1) if sec in body else body.rstrip("\n") + f"\n\n{sec}\n{quote}"
@@ -1440,6 +2011,30 @@ def cmd_approve(fnd, product, gate, cr, decision, approver, statement, condition
     with open(sp, "w", encoding="utf-8") as f:
         yaml.safe_dump(st, f, sort_keys=False, allow_unicode=True)
     print(f"recorded {gate}: {decision} by {approver} on {date}; phases {', '.join(covers)} updated")
+    return 0
+
+
+def _approve_checkpoint(product, cid, decision, approver, statement, date, refuse):
+    """Design checkpoint decision (lifecycle.md §Checkpoints): accepted | changes_requested. Not a gate."""
+    if decision not in ("accepted", "changes_requested"):
+        return refuse("a design checkpoint decision is accepted or changes_requested")
+    p = os.path.join(product, Product.DESIGN_PROGRESS)
+    if not os.path.isfile(p):
+        return refuse(f"{Product.DESIGN_PROGRESS} does not exist")
+    doc = load_data(p) or {}
+    cp = next((c for c in doc.get("checkpoints") or [] if isinstance(c, dict) and c.get("id") == cid), None)
+    if cp is None:
+        return refuse(f"no checkpoint {cid}")
+    if cp.get("status") != "awaiting_review":
+        return refuse(f"{cid} is {cp.get('status')!r}; only a checkpoint awaiting_review can be decided")
+    if cp.get("decision"):
+        cp.setdefault("history", []).append(cp["decision"])
+    cp["decision"] = {"decision": decision, "by": approver, "date": date, "statement": statement}
+    cp["status"] = decision
+    doc.setdefault("meta", {})["updated"] = date
+    with open(p, "w", encoding="utf-8") as f:
+        yaml.safe_dump(doc, f, sort_keys=False, allow_unicode=True)
+    print(f"recorded {cid}: {decision} by {approver} on {date}")
     return 0
 
 
@@ -1584,6 +2179,9 @@ def check_skills(fnd, rep):
             rep.error("FOUNDATION", where, f"{name}: unknown phase {pid}")
             continue
         by_phase.setdefault(pid, []).append((name, sk))
+        for k in ("resume", "after"):
+            if sk.get(k) and sk[k] not in RESUME_KINDS:
+                rep.error("FOUNDATION", where, f"{name}: {k} {sk[k]!r} is not one of {sorted(RESUME_KINDS)}")
         outs = {a["path"] for a in fnd.phases[pid]["outputs"]}
         for s in sk.get("produces") or []:
             if s["path"] not in outs:
@@ -1725,6 +2323,16 @@ def _selftest(fnd):
         "rules": [dict(sup, id="BR-001", statement="s", scope="in_scope", features=["F-001"])],
         "entities": [], "nfrs": []})
     dump("03-design/design-map.yaml", {"figma_file": None, "entries": [{"screen": "S-001", "state": "ST-001"}]})
+    dump("01-discovery/exploration-state.yaml", {"areas": [{"key": "main", "name": "Main", "coverage": "complete"}],
+         "screens": [{"key": "home", "name": "Home", "area": "main", "status": "visited", "evidence": ["EV-001"]}],
+         "frontier": [{"screen": "home", "action": "Tap add", "status": "tried"}], "edges": [],
+         "sessions": [{"date": today, "batch": "B1", "observed": ["home"]}], "last_position": {"screen": "home"}})
+    hd = {"by": "Tester", "date": today, "statement": "ok"}
+    dump("03-design/design-progress.yaml", {"checkpoints": [
+        {"id": "DC1", "kind": "visual_direction", "screens": ["S-001"], "status": "accepted", "screenshots": ["x.png"],
+         "decision": dict(hd, decision="accepted")},
+        {"id": "DC2", "kind": "flow", "flows": ["FL-001"], "status": "accepted", "screenshots": ["y.png"],
+         "decision": dict(hd, decision="accepted")}]})
     dump("04-architecture/backlog.yaml", {"tasks": [{"id": "T-001", "title": "t", "implements": ["F-001", "FL-001", "BR-001"], "tests": ["TC-001"]}]})
     dump("04-architecture/test-plan.yaml", {"test_cases": [{"id": "TC-001", "title": "t", "verifies": ["F-001", "FL-001", "BR-001"], "level": "unit", "steps": ["s"], "expected": "e", "automated": True}]})
     states(P0="approved", P1="complete", P2="approved", P3="approved", P4="in_progress")
@@ -1735,7 +2343,8 @@ def _selftest(fnd):
             out.append(f"  {rel}: {{sha256: {sha256_path(os.path.join(ws, rel))}, version: {json.dumps(artifact_version(os.path.join(ws, rel)))}}}")
         with open(os.path.join(ws, "gates", f"{g}.md"), "w") as f:
             f.write(f"---\ngate: {g}\nstatus: approved\nprepared_by: claude-code\nprepared_at: {today}\ncommit: abc\n"
-                    f"approver: Tester\ndecided_at: {today}\nfingerprints:\n" + "\n".join(out) + "\n---\n# {g}\n")
+                    f"approver: Tester\ndecided_at: {today}\nfactory_version: '{current_factory()[0]}'\n"
+                    f"fingerprints:\n" + "\n".join(out) + "\n---\n# {g}\n")
     write_reviews(ws, fnd, "demo-app", ("P1", "P2", "P3"))
     r = check()
     expect("valid populated product has no errors", not r.errors, r)
@@ -1747,6 +2356,37 @@ def _selftest(fnd):
     r = check()
     expect("failed review of approved phase detected", "REVIEW" in r.codes("error"))
     os.remove(rv)
+
+    # 2c. discovery frontier open in a completed P1 -> EXPLORATION; approval under an older factory -> warning
+    ex_p = os.path.join(ws, "01-discovery/exploration-state.yaml")
+    with open(ex_p) as f:
+        good_ex = f.read()
+    g1 = os.path.join(ws, "gates", "G1.md")
+    with open(g1) as f:
+        good_g1 = f.read()
+    with open(g1, "w") as f:   # G1 approved under 0.2.1: no exploration-state.yaml existed then
+        f.write("".join(l for l in good_g1.splitlines(True) if "exploration-state" not in l)
+                .replace(f"factory_version: '{current_factory()[0]}'", "factory_version: '0.2.1'"))
+    os.remove(ex_p)
+    r = check()
+    expect("legacy approval stays valid (new output/scope only warned)", not r.errors
+           and {"STRUCTURE", "APPROVAL"} <= r.codes("warning"), r)
+    with open(g1, "w") as f:
+        f.write(good_g1)
+    with open(ex_p, "w") as f:
+        f.write(good_ex)
+    states(P1="in_progress", P2="not_started", P3="not_started", P4="not_started")
+    os.rename(g1, g1 + ".bak")
+    dump("01-discovery/exploration-state.yaml", {"frontier": [{"screen": "home", "action": "Tap add", "status": "untried"}]})
+    r = check()
+    expect("open discovery frontier allowed while P1 works", "EXPLORATION" not in r.codes("error"))
+    states(P1="complete")
+    r = check()
+    expect("open discovery frontier blocks P1 completion", "EXPLORATION" in r.codes("error"))
+    os.rename(g1 + ".bak", g1)
+    with open(ex_p, "w") as f:
+        f.write(good_ex)
+    states(P1="complete", P2="approved", P3="approved", P4="in_progress")
 
     # 3. duplicate + broken reference
     spec_p = os.path.join(ws, "02-spec/spec.yaml")
@@ -1841,11 +2481,13 @@ def main(argv=None):
     s = sub.add_parser("status"); s.add_argument("product"); s.add_argument("--json", action="store_true")
     n = sub.add_parser("next"); n.add_argument("product"); n.add_argument("--json", action="store_true")
     ap_ = sub.add_parser("approve"); ap_.add_argument("product")
-    g_ = ap_.add_mutually_exclusive_group(required=True); g_.add_argument("--gate"); g_.add_argument("--cr")
-    ap_.add_argument("--decision", required=True); ap_.add_argument("--approver", required=True)
+    g_ = ap_.add_mutually_exclusive_group(); g_.add_argument("--gate"); g_.add_argument("--cr")
+    g_.add_argument("--checkpoint")
+    ap_.add_argument("--decision", required=True); ap_.add_argument("--approver")
     ap_.add_argument("--statement", required=True); ap_.add_argument("--conditions", action="append", default=[])
     ap_.add_argument("--date")
     d = sub.add_parser("doctor"); d.add_argument("product"); d.add_argument("--json", action="store_true")
+    pe = sub.add_parser("pending"); pe.add_argument("product"); pe.add_argument("--json", action="store_true")
     ci = sub.add_parser("cr-impact"); ci.add_argument("product"); ci.add_argument("--ids", nargs="*", default=[])
     ci.add_argument("--artifacts", nargs="*", default=[])
     cn = sub.add_parser("cr-new"); cn.add_argument("product"); cn.add_argument("--title", required=True)
@@ -1887,7 +2529,7 @@ def main(argv=None):
         if not a.json:
             print("RESULT: " + ("FAIL — stop and report" if rep.errors else "OK"))
         return 1 if rep.errors else 0
-    if a.cmd in ("status", "next", "approve", "doctor", "cr-impact", "cr-new", "cr-applied") and not os.path.isdir(a.product):
+    if a.cmd in ("status", "next", "approve", "doctor", "cr-impact", "cr-new", "cr-applied", "pending") and not os.path.isdir(a.product):
         sys.exit(f"not a directory: {a.product}")
     if a.cmd == "status":
         return cmd_status(fnd, a.product, a.json)
@@ -1896,7 +2538,10 @@ def main(argv=None):
     if a.cmd == "approve":
         if a.gate and a.gate not in fnd.workflow["gates"]:
             sys.exit(f"unknown gate {a.gate}")
-        return cmd_approve(fnd, a.product, a.gate, a.cr, a.decision, a.approver, a.statement, a.conditions, a.date)
+        return cmd_approve(fnd, a.product, a.gate, a.cr, a.decision, a.approver, a.statement, a.conditions, a.date,
+                           a.checkpoint)
+    if a.cmd == "pending":
+        return cmd_pending(fnd, a.product, a.json)
     if a.cmd == "cr-impact":
         print(json.dumps(cmd_cr_impact(fnd, a.product, a.ids, a.artifacts), indent=2))
         return 0

@@ -23,6 +23,8 @@ Skill, phase, reviewed commit, record path `reviews/<skill>-NN.md`. Outputs unde
 - no reference code, strings, assets, brand or package name (implementation independence)
 - no INTERNET permission or network SDK without an approved DEC
 - P6: every TC has a result in the latest run; failures and blocked tests reported with cause, none omitted
+- P6: every failure is a BUG with evidence and RCA; implementation fixes went through task rework (≤ 3 iterations); test/spec issues became a CR, never an edited expectation; the latest run is a full regression after the last fix
+- P6: equivalence report rows for every in-scope F/FL/BR, intentionally_different cites a DEC/CR, key flows executed on both apps
 - `.factory/bin/factory check .` — every error in the reviewed files is at least a `major` finding.
 
 ## Write

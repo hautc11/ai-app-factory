@@ -1,6 +1,7 @@
 # Quality gate checklists — NORMATIVE. Copied into the product's gates/G<n>.md when a gate is prepared.
 # type: auto   -> checked by `factory.py check` (code = validator check code; must report no errors)
 #       manual -> judged by the agent in self-review, then by the human approver
+# since: factory version that introduced an auto item; gates approved under an older version report it as a warning
 version: 1
 common:   # apply to every gate
   - {id: GX-01, type: auto,   code: STRUCTURE,  text: All required outputs of the covered phases exist and match their schemas}
@@ -22,11 +23,13 @@ gates:
     - {id: G1-04, type: auto,   code: OFFLINE,     text: Every in-scope feature has an offline strategy; optional services cite a decision}
     - {id: G1-05, type: manual, text: Spec is behavior-only (no reference brand, copy, colors or layout)}
     - {id: G1-06, type: manual, text: Evidence redacted; static-analysis evidence only for authorized activities}
+    - {id: G1-07, type: auto,   code: EXPLORATION, since: '0.3.0', text: Discovery frontier empty or remaining coverage accepted by the human (DEC in exploration-state.yaml)}
   G2:
     - {id: G2-01, type: auto,   code: TRACE_DESIGN, text: Every in-scope screen state used by spec has a design-map entry}
     - {id: G2-02, type: manual, text: Visual independence checklist passes (foundation/standards/independence-standard.md)}
     - {id: G2-03, type: manual, text: Contrast >= 4.5:1, touch targets >= 48dp, font scaling considered}
     - {id: G2-04, type: manual, text: "theme.json passes dstokens check and the product Figma file's variables match `dstokens figma` output"}
+    - {id: G2-05, type: auto,   code: DESIGN_PROGRESS, since: '0.3.0', text: "Design checkpoints: DC1 accepted first; every checkpoint accepted; every in-scope FL in an accepted checkpoint"}
   G3:
     - {id: G3-01, type: auto,   code: TRACE_TASKS, text: Every in-scope F/BR/FL/E/NFR is implemented by >= 1 task}
     - {id: G3-02, type: auto,   code: TRACE_TESTS, text: Every in-scope F/BR/FL/NFR is verified by >= 1 test case with expected result}
@@ -37,6 +40,10 @@ gates:
     - {id: G4-02, type: auto,   code: TASKS_DONE,    text: Every task is done}
     - {id: G4-03, type: manual, text: Airplane-mode run of all core flows passes}
     - {id: G4-04, type: manual, text: Implementation independence checklist passes}
+    - {id: G4-05, type: auto,   code: DEFECTS,       since: '0.3.0', text: No open defects; every defect verified or resolved by an approved/applied CR}
+    - {id: G4-06, type: auto,   code: REGRESSION,    since: '0.3.0', text: Latest run is a full regression run (every TC) after the last fix, all passing}
+    - {id: G4-07, type: auto,   code: EQUIVALENCE,   since: '0.3.0', text: Equivalence report covers every in-scope F/FL/BR with a valid status; no missing rows; deviations cite a DEC or CR}
+    - {id: G4-08, type: manual, text: Key flows executed on both the reference app and the new app on the brief's device}
   G5:
     - {id: G5-01, type: manual, text: Release build reproducible from a tagged commit}
     - {id: G5-02, type: manual, text: All third-party licenses listed and compatible}

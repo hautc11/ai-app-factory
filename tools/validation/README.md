@@ -15,7 +15,7 @@ python3 -m venv .venv && .venv/bin/pip install -r tools/validation/requirements.
 | Command | Purpose |
 |---|---|
 | `factory.py check-foundation` | Workflow consistency, templates valid, checklist codes known, skill registry ↔ workflow, SKILL.md structure, reviewer agents present |
-| `factory.py check <product> [--json]` | Required artifacts, schemas, placeholders, IDs, references, basis, traceability, lifecycle, approvals, invalidation, reviews (`REVIEW`) |
+| `factory.py check <product> [--json]` | Required artifacts, schemas, placeholders, IDs, references, basis, traceability, lifecycle, approvals, invalidation, reviews (`REVIEW`), checkpoints and P6 loop (`EXPLORATION`, `DESIGN_PROGRESS`, `DEFECTS`, `REGRESSION`, `EQUIVALENCE`; relaxed to warnings for gates approved under an older factory version) |
 | `factory.py fingerprint <product> --gate G<n>` | Fingerprints block for a gate record |
 | `factory.py hash <product>` | sha256 of evidence files |
 | `factory.py trace <product>` | Generate `_views/traceability.md` |
@@ -25,8 +25,9 @@ python3 -m venv .venv && .venv/bin/pip install -r tools/validation/requirements.
 | `factory.py postflight <product> --skill S` | Exit check: outputs filled; final skill → phase validates as complete / in review |
 | `factory.py gatecheck <product> --gate G<n>` | Prepared gate: `pending`, commit, fresh fingerprints, full checklist, sections, passing reviews |
 | `factory.py status <product> [--json]` | Phases, gates with approvers, reviews, open Q/CR, factory version, next action |
-| `factory.py next <product> [--json]` | Next action for `/app-next` (`run_skill`, `invalidate`, `human_decision`, `blocked`, `done`) |
-| `factory.py approve <product> --gate G<n>\|--cr CR-### --decision D --approver NAME --statement TEXT [--conditions C]` | Record a human decision (re-validates; refuses agent names, stale gates, missing reviews) |
+| `factory.py next <product> [--json]` | Next action for `/app-next` (`run_skill`, `apply_cr`, `invalidate`, `human_decision`, `blocked`, `done`; resumes discovery, design and verification checkpoints) |
+| `factory.py approve <product> [--gate G<n>\|--cr CR-###\|--checkpoint DC<n>] --decision D [--approver NAME] --statement TEXT [--conditions C]` | Record a human decision (re-validates; refuses agent names, stale gates, missing reviews). No target: the single pending item; no `--approver`: `product.approver`. Gate records get `factory_version` |
+| `factory.py pending <product> [--json]` | Gates (with gatecheck), CRs and design checkpoints awaiting a human decision |
 | `factory.py doctor <product>` | Product repo health: layout, managed-file integrity vs `.factory/manifest.yaml`, registry, agents |
 
 Layouts: in the factory the skill registry is `product-template/.claude/skills/phase-skills.yaml`; installed

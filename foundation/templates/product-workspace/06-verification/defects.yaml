@@ -1,0 +1,24 @@
+meta:
+  product: <slug>
+  artifact: defects
+  version: 1
+  status: draft
+  updated: YYYY-MM-DD
+# Defects found while verifying (P6 self-correction loop). One BUG-### per failing behavior.
+# rca.class: implementation -> linked tasks go to `rework` (05-implementation/task-status.yaml) and
+# /app-implement fixes them; test | spec -> a CR (never edit the approved expectation); environment ->
+# blocker. At most 3 fix iterations per defect, then status blocked (report to the human).
+defects: []
+# - id: BUG-001
+#   title: Total ignores discounted items
+#   tc: [TC-004]
+#   task: [T-003]
+#   found_in_run: RUN-002
+#   evidence: [06-verification/evidence/BUG-001.png]
+#   rca: {class: implementation, analysis: "Discount rule BR-002 not applied in TotalCalculator"}
+#   status: open                  # open | fixing | fixed | verified | cr | blocked
+#   fix_iterations: 0
+#   fix_commits: []
+#   verified_in_run: null         # RUN-### where the linked TCs passed after the fix
+#   cr: null
+#   blocker: null

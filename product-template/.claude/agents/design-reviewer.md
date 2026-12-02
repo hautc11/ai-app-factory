@@ -21,6 +21,7 @@ Skill, phase, reviewed commit, record path `reviews/<skill>-NN.md`. Outputs unde
 - visual independence per .factory/foundation/standards/independence-standard.md (name, icon, palette, typography, copy, layout)
 - theme.json passes `.factory/bin/dstokens check --theme 03-design/theme.json`; contrast and 48dp targets
 - every in-scope screen state used by the spec has a design-map entry
+- 03-design/design-progress.yaml: DC1 accepted before flow checkpoints; every checkpoint decided by a human (decision with name and statement); every in-scope FL covered
 - design is derived from the spec and brand brief, not traced from reference screenshots
 - Figma references live in design-map.yaml only; no credentials anywhere
 - `.factory/bin/factory check .` — every error in the reviewed files is at least a `major` finding.

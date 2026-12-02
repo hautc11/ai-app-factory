@@ -20,7 +20,8 @@
               "todo",
               "in_progress",
               "done",
-              "blocked"
+              "blocked",
+              "rework"
             ]
           },
           "commits": {
@@ -31,6 +32,12 @@
           },
           "notes": {
             "type": "string"
+          },
+          "defects": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/bug_id"
+            }
           }
         },
         "required": [

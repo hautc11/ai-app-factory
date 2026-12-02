@@ -1,7 +1,7 @@
 ---
 name: factory-new
 description: Create a new independent product repository from this factory — collects only missing product info, detects attached Android devices and the reference app's metadata where possible, runs the deterministic bootstrap (tools/factory/factoryctl.py new), validates the result and reports the next action. Manual only.
-argument-hint: <product-name> [--dest <folder>] [--package <reference package>] [--device <serial>]
+argument-hint: <product-name> [--dest <folder>] [--package <reference package>] [--device <serial>] [--approver <name>]
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Bash(.venv/bin/python tools/factory/factoryctl.py new:*), Bash(.venv/bin/python tools/factory/factoryctl.py doctor:*), Bash(.venv/bin/python tools/adb/devicectl devices:*), Bash(.venv/bin/python tools/adb/devicectl device-info:*), Bash(.venv/bin/python tools/adb/devicectl app-info:*), Bash(adb devices:*), Bash(git status:*), Bash(git log:*), Bash(git config --local --get:*)
 ---
@@ -22,6 +22,7 @@ next step is `/app-next`. All file work is done by the deterministic bootstrap s
 | Destination folder | `--dest`, else `<parent of this factory>/<slug>` | yes (confirm) |
 | Reference package | `--package` or ask | optional now (P0 asks again) |
 | Device serial | `--device`, or the only attached device | optional now |
+| Approver name | `--approver` or offered by the human | optional; registered once in `product.yaml` (`product.approver`) as the default name for `/app-approve` — each decision still needs the human's own statement in chat |
 | Remote URL | only if the human offers one | optional; needs explicit approval |
 
 ## Prerequisites
@@ -43,9 +44,10 @@ without approval, write into the factory tree.
    --package <pkg>` → versionName/versionCode, device model via `D device-info`. Package not installed →
    report it and continue without a version.
 4. Ask **once**, in one message, for everything still missing (name confirmation, destination). Do not ask
-   for information P0 collects (scope, authorization, approver).
+   for information P0 collects (scope, authorization). The approver name is registered only if the human
+   states it (never taken from the git identity or the agent).
 5. Dry run: `C new <dest> --name "<Name>" --slug <slug> [--reference-package …] [--reference-version …]
-   [--device …] [--device-model …] --dry-run`. Show the plan (destination, factory version/commit, file counts).
+   [--device …] [--device-model …] [--approver-name "<their name>"] --dry-run`. Show the plan (destination, factory version/commit, file counts).
 6. Create: same command without `--dry-run`, plus `--trailer "Co-Authored-By: …"` from the session's
    attribution reminder. Remote: only if the human explicitly approved a URL in chat → `--remote <url>
    --approve-remote`. The script refuses non-empty or nested destinations and never pushes.
@@ -55,7 +57,9 @@ without approval, write into the factory tree.
 
 ## Outputs
 A new git repository at `<dest>` (own history, one bootstrap commit, local only) with `.factory/manifest.yaml`
-(factory version, commit, managed file hashes) and `.factory/product.yaml` (intake hints). Nothing in the factory.
+(factory version, commit, managed file hashes) and `.factory/product.yaml` (intake hints, registered approver).
+Nothing in the factory. `new` refuses a factory commit whose Master Design System files are not approved
+(`C ds-status`).
 
 ## Evidence and traceability
 Device and package metadata go only into `.factory/product.yaml` `intake` as hints; P0 confirms them in

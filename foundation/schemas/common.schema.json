@@ -73,7 +73,7 @@
     },
     "any_ref": {
       "type": "string",
-      "pattern": "^(EV|S|ST|F|FL|BR|E|NFR|T|TC|DEC|Q|CR)-\\d{3,}$"
+      "pattern": "^(EV|S|ST|F|FL|BR|E|NFR|T|TC|DEC|Q|CR|BUG)-\\d{3,}$"
     },
     "basis": {
       "enum": [
@@ -196,6 +196,10 @@
           }
         }
       ]
+    },
+    "bug_id": {
+      "type": "string",
+      "pattern": "^BUG-\\d{3,}$"
     }
   }
 }

@@ -28,7 +28,11 @@ successful apply. No edits by hand to product files; never push.
 ## Steps
 1. `C doctor <product>` → installed vs factory version, local modifications.
 2. Dry run (always first): `C update <product> --dry-run`. Report counts and every non-unchanged line:
-   `ADD`, `UPDATE`, `REMOVE`, `LOCAL_MODIFIED` (kept), `CONFLICT`, `SEED_AVAILABLE`, `MISSING`.
+   `ADD`, `UPDATE`, `REMOVE`, `LOCAL_MODIFIED` (kept), `CONFLICT`, `SEED_AVAILABLE`, `MISSING`, each with its
+   class: **tooling** (scripts, skills, agents, docs, bin — apply directly) or **requirement** (rules,
+   templates, gate checklists, workflows, standards, schemas, design system). Report every
+   `RE-REVIEW RECOMMENDED` line: a requirement change that touches an approved phase (which phase, gate,
+   factory version it was approved under, reason).
 3. Conflicts: show for each path what changed on both sides (`git -C <product> diff` / factory `git log -- <src>`).
    Ask the human per path: keep local (`--keep-local`) or take the factory version (`--take-factory`,
    **discards the local change** — needs an explicit yes for that path). Never decide for them.
@@ -37,11 +41,17 @@ successful apply. No edits by hand to product files; never push.
 5. Validation lines must exit 0. Commit in the product: `git -C <product> add -A` and
    `git -C <product> commit -m "<slug>: factory update to <version> (<commit>)"` with the attribution
    trailer, using the product's repo-local identity. Never push.
-6. If the update changed rules, skills or gate checklists that affect an approved phase, say so: the
-   product may need `/app-review` of that phase (approvals stay valid; fingerprints cover product artifacts only).
+6. Re-review recommendations are written to `.factory/manifest.yaml` `re_review_recommended` and shown by
+   `factory status`. Approvals are **never** invalidated: `status.yaml` and gate records are not touched; each
+   gate keeps the `factory_version` it was approved under, and checks introduced later are warnings for it.
+   New requirements apply to unapproved phases, and to an approved phase only through a CR the human raises
+   (`/app-change`). Tell the human which phases are affected and that the decision is theirs.
+7. The Master Design System is distributed only when approved: `C update` refuses a factory commit whose
+   fingerprinted DS files differ from the latest approved `ds-review-v*.md` (`C ds-status`).
 
 ## Outputs
-Updated managed files and `.factory/manifest.yaml` (version, commit, hashes, history) in the product; one commit there.
+Updated managed files and `.factory/manifest.yaml` (version, commit, hashes, history, `re_review_recommended`)
+in the product; one commit there.
 
 ## Evidence and traceability
 The product commit message and `.factory/manifest.yaml` `history` record from/to version and commit.
