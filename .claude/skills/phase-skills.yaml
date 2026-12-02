@@ -1,0 +1,105 @@
+# Phase skill registry — maps each manually invoked skill to its phase in foundation/workflows/workflow.yaml.
+# Read by tools/validation/factory.py:
+#   preflight/postflight <product> --skill <name>   entry / exit checks of one skill
+#   status <product>                                next skill to run
+#   check-foundation                                registry <-> workflow.yaml consistency, SKILL.md structure
+# Paths are relative to products/<slug>/ and must be outputs declared in workflow.yaml.
+#   step      order of the skill inside its phase (a phase may be split into sub-steps; lifecycle states stay per phase)
+#   final     the skill that completes the phase (postflight evaluates the phase as complete / in review)
+#   produces  outputs the skill fills; postflight requires them present, without template placeholders, with a
+#             non-empty `key` list and, for Markdown, a filled self-review table and matching `columns`
+#   requires  artifacts that must already be filled before the skill starts (preflight)
+version: 1
+required_sections:
+  - Purpose
+  - Required inputs
+  - Prerequisites
+  - Allowed tools
+  - Steps
+  - Outputs
+  - Evidence and traceability
+  - Self-review checklist
+  - Quality gate
+  - Failure handling
+  - Stop conditions
+skills:
+  app-init:
+    phase: P0
+    step: 1
+    final: true
+    produces:
+      - {path: 00-intake/product-brief.md, columns: {Value: '.+'}}
+      - {path: 00-intake/authorization.md, columns: {'Authorized (yes/no)': 'yes|no'}}
+  app-discover:
+    phase: P1
+    step: 1
+    final: false
+    produces:
+      - {path: 01-discovery/evidence.yaml, key: evidence}
+      - {path: 01-discovery/evidence/}
+  app-analyze:
+    phase: P1
+    step: 2
+    final: true
+    requires:
+      - {path: 01-discovery/evidence.yaml, key: evidence}
+    produces:
+      - {path: 01-discovery/screens.yaml, key: screens}
+      - {path: 01-discovery/discovery-report.md}
+  app-spec:
+    phase: P2
+    step: 1
+    final: true
+    produces:
+      - {path: 02-spec/spec.yaml, key: features}
+      - {path: 02-spec/functional-spec.md}
+  app-design:
+    phase: P3
+    step: 1
+    final: true
+    produces:
+      - {path: 03-design/brand-brief.md}
+      - {path: 03-design/theme.json}
+      - {path: 03-design/design-map.yaml, key: entries}
+      - {path: 03-design/screens/}
+  app-plan:
+    phase: P4
+    step: 1
+    final: false
+    produces:
+      - {path: 04-architecture/architecture.md}
+      - {path: 04-architecture/backlog.yaml, key: tasks}
+  app-test-design:
+    phase: P4
+    step: 2
+    final: true
+    requires:
+      - {path: 04-architecture/backlog.yaml, key: tasks}
+    produces:
+      - {path: 04-architecture/test-plan.yaml, key: test_cases}
+  app-implement:
+    phase: P5
+    step: 1
+    final: true
+    produces:
+      - {path: app/}
+      - {path: 05-implementation/task-status.yaml, key: tasks}
+  app-verify:
+    phase: P6
+    step: 1
+    final: true
+    produces:
+      - {path: 06-verification/test-results.yaml, key: runs}
+      - {path: 06-verification/verification-report.md}
+      - {path: 06-verification/independence-review.md}
+  app-release:
+    phase: P7
+    step: 1
+    final: true
+    produces:
+      - {path: 07-release/release-notes.md}
+      - {path: 07-release/licenses.md}
+      - {path: 07-release/store-listing.md}
+  # Utility skills: no phase of their own, never write phase outputs.
+  app-review: {phase: null}
+  app-status: {phase: null}

@@ -42,7 +42,7 @@ ai-app-factory/
 │
 ├── .claude/                   ── Claude Code configuration
 │   ├── rules/                 One file per principle (evidence, spec-driven, testing, …)
-│   ├── skills/                Reusable phase skills (planned)
+│   ├── skills/                Manually invoked phase skills /app-init … /app-release, /app-review, /app-status
 │   └── agents/                Sub-agent definitions (planned)
 │
 ├── foundation/                ── Reusable method, shared by all products

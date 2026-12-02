@@ -9,6 +9,13 @@ Commands
   hash <product-dir>                  Print sha256 of evidence files (for evidence.yaml `sha256`).
   trace <product-dir>                 Write <product-dir>/_views/traceability.md.
   selftest                            Run built-in tests against a temporary copy of the workspace template.
+  init <slug> --name N [--dest D]     Create products/<slug> from the workspace template (P0 start; never overwrites).
+  preflight <product> --skill S       Entry check of a phase skill (.claude/skills/phase-skills.yaml): lifecycle,
+                                      dependencies, phase isolation, mandatory inputs, upstream integrity.
+  postflight <product> --skill S      Exit check: outputs filled (no placeholders, self-review complete); for a
+                                      phase's final skill the phase validates as complete / in review.
+  gatecheck <product> --gate G        Prepared gate record: pending, fresh fingerprints, full checklist, sections.
+  status <product> [--json]           Phase states, gates, open questions/CRs, next skill to run.
 
 Normative inputs: foundation/workflows/workflow.yaml, foundation/standards/ids.yaml,
 foundation/quality-gates/gates.yaml, foundation/schemas/*.schema.json.
@@ -37,6 +44,10 @@ except ImportError:  # pragma: no cover
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FOUNDATION = os.path.join(ROOT, "foundation")
 TEMPLATE = os.path.join(FOUNDATION, "templates", "product-workspace")
+SKILLS = os.environ.get("AIF_SKILLS_DIR") or os.path.join(ROOT, ".claude", "skills")  # override: staging/tests
+PRODUCTS = os.path.join(ROOT, "products")
+PLACEHOLDERS = ("<slug>", "YYYY-MM-DD", "<New Product Name>", "<Product name>")
+RESULT_COL = "Result (pass/fail/n.a.)"
 
 ID_RE = re.compile(r"^(EV|S|ST|F|FL|BR|E|NFR|T|TC|DEC|Q|CR)-\d{3,}$")
 ID_IN_TEXT = re.compile(r"(?<![\w-])(EV|S|ST|F|FL|BR|E|NFR|T|TC|DEC|Q|CR)-\d{3,}(?![\w-])")
@@ -87,7 +98,7 @@ def split_frontmatter(path):
 
 
 class Foundation:
-    def __init__(self, root=FOUNDATION):
+    def __init__(self, root=FOUNDATION, skills=SKILLS):
         self.workflow = load_yaml(os.path.join(root, "workflows", "workflow.yaml"))
         self.ids = load_yaml(os.path.join(root, "standards", "ids.yaml"))
         self.gates = load_yaml(os.path.join(root, "quality-gates", "gates.yaml"))
@@ -99,6 +110,9 @@ class Foundation:
             [(s["$id"], Resource.from_contents(s)) for s in self.schemas.values()])
         self.phases = {p["id"]: p for p in self.workflow["phases"]}
         self.order = [p["id"] for p in self.workflow["phases"]]
+        self.skills_dir = skills
+        reg = os.path.join(skills, "phase-skills.yaml")
+        self.skills = load_yaml(reg) if os.path.exists(reg) else None
 
     def validator(self, name):
         return Draft202012Validator(self.schemas[name], registry=self.registry)
@@ -204,8 +218,10 @@ def artifact_version(path):
 
 # ── product model ────────────────────────────────────────────────────────────
 class Product:
-    def __init__(self, path, fnd: Foundation, report: Report):
+    def __init__(self, path, fnd: Foundation, report: Report, assume=None):
         self.path = os.path.abspath(path)
+        self.assumed = dict(assume or {})   # phase -> state to evaluate as (postflight / gatecheck)
+        self.actual = {}                   # phase states as recorded in status.yaml
         self.slug = os.path.basename(self.path.rstrip("/"))
         self.f, self.r = fnd, report
         self.data, self.md = {}, {}
@@ -229,10 +245,7 @@ class Product:
     # load + schema
     def load(self):
         try:  # phase states first: artifacts of not_started phases are untouched templates and are skipped
-            st0 = load_data(self.p("status.yaml")) or {}
-            for pid, v in (st0.get("phases") or {}).items():
-                if isinstance(v, dict) and v.get("state"):
-                    self.states[pid] = v["state"]
+            self.set_states(load_data(self.p("status.yaml")) or {})
         except Exception:
             pass
         for phase, a in self.f.all_artifacts():
@@ -267,10 +280,7 @@ class Product:
                         self.r.warn("STRUCTURE", rel, "no '## Self-review' section")
             except Exception as e:  # parse error
                 self.r.error("SCHEMA", rel, f"cannot parse: {e}")
-        st = self.data.get("status.yaml") or {}
-        for pid, v in ((st.get("phases") or {}).items()):
-            if isinstance(v, dict) and v.get("state"):
-                self.states[pid] = v["state"]
+        self.set_states(self.data.get("status.yaml") or {})
         for gp in sorted(glob.glob(self.p("gates/G*.md"))):
             rel = os.path.relpath(gp, self.path)
             fm, _ = split_frontmatter(gp)
@@ -291,6 +301,12 @@ class Product:
             if fm.get("id") != os.path.basename(cp)[:-3]:
                 self.r.error("IDS", rel, f"id {fm.get('id')!r} does not match file name")
             self.crs[fm.get("id")] = (rel, fm)
+
+    def set_states(self, st):
+        for pid, v in ((st.get("phases") or {}).items() if isinstance(st, dict) else []):
+            if isinstance(v, dict) and v.get("state"):
+                self.states[pid] = self.actual[pid] = v["state"]
+        self.states.update(self.assumed)
 
     def theme_check(self, rel):
         """Design-system semantics (references, treatments, WCAG contrast, targets) via tools/design-tokens."""
@@ -605,6 +621,8 @@ class Product:
             state, gate = self.states[pid], self.f.gate_of(pid)
             g = self.gates.get(gate, (None, {}))[1]
             gstat = g.get("status")
+            if self.assumed.get(pid) == "in_review":
+                gstat = "pending"  # evaluated as if the gate were being (re-)prepared (postflight)
             if pid in stale_phases and state not in ("stale", "in_progress", "in_review"):
                 self.r.error("LIFECYCLE", "status.yaml", f"{pid} must be stale (approved input changed), is {state}")
             if state == "approved" and gstat not in APPROVED:
@@ -715,6 +733,7 @@ def check_foundation(fnd: Foundation, rep: Report):
             Draft202012Validator.check_schema(s)
         except Exception as e:
             rep.error("FOUNDATION", f"schemas/{name}", str(e))
+    check_skills(fnd, rep)
 
 
 def cmd_fingerprint(fnd, product, gate):
@@ -778,6 +797,398 @@ def cmd_trace(fnd, product):
         f.write("\n".join(lines) + "\n")
     print(f"wrote {os.path.relpath(prod.p('_views/traceability.md'))}")
     return 0
+
+
+# ── phase workflows (skills) ─────────────────────────────────────────────────
+# The phase skills in .claude/skills/ are registered in .claude/skills/phase-skills.yaml (skill -> phase,
+# step, outputs it produces, outputs it requires). The commands below make their entry and exit checks
+# deterministic: init, preflight, postflight, gatecheck, status. check-foundation validates the registry.
+STARTABLE = {"not_started", "in_progress", "rejected", "stale"}
+WORKING = {"in_progress", "rejected", "stale"}
+
+
+def md_cells(line):
+    s = line.strip()
+    s = s[1:] if s.startswith("|") else s
+    s = s[:-1] if s.endswith("|") else s
+    return [c.strip() for c in s.split("|")]
+
+
+def md_tables(body):
+    """Yield (header, rows) for every pipe table in a Markdown body."""
+    lines, i = body.splitlines(), 0
+    while i < len(lines):
+        if lines[i].lstrip().startswith("|") and i + 1 < len(lines) and re.match(r"^\s*\|[\s:|-]+\|\s*$", lines[i + 1]):
+            header, rows, i = md_cells(lines[i]), [], i + 2
+            while i < len(lines) and lines[i].lstrip().startswith("|"):
+                rows.append(md_cells(lines[i]))
+                i += 1
+            yield header, rows
+        else:
+            i += 1
+
+
+def md_section(body, title):
+    """Text of a '## title' section up to the next '## ' heading (None if absent)."""
+    m = re.search(rf"^## {re.escape(title)}[ \t]*$(.*?)(?=^## |\Z)", body, re.M | re.S)
+    return m.group(1).strip() if m else None
+
+
+def check_columns(rel, body, rules, rep, code, allow_fail=False):
+    """Every row of every table that has column `col` must match rules[col] (case-insensitive)."""
+    for header, rows in md_tables(body):
+        for col, rx in rules.items():
+            if col not in header:
+                continue
+            k = header.index(col)
+            for row in rows:
+                v = row[k] if k < len(row) else ""
+                label = row[0] if row else "?"
+                if not re.fullmatch(rx, v, re.I):
+                    rep.error(code, rel, f"row '{label}': '{col}' is {v!r}, expected /{rx}/")
+                elif col == RESULT_COL and v.lower() == "fail" and not allow_fail:
+                    rep.error(code, rel, f"row '{label}': self-review reports fail — fix it or stop and report")
+
+
+def skill_registry(fnd):
+    if not fnd.skills:
+        sys.exit(f"skill registry missing: {os.path.join(fnd.skills_dir, 'phase-skills.yaml')}")
+    return fnd.skills["skills"]
+
+
+def phase_skill(fnd, name):
+    reg = skill_registry(fnd)
+    if name not in reg:
+        sys.exit(f"unknown skill {name!r}; known: {', '.join(reg)}")
+    sk = reg[name]
+    if not sk.get("phase"):
+        sys.exit(f"{name} is not a phase skill")
+    return sk
+
+
+def present(prod, spec, rep, code="PHASE", strict=True):
+    """Check one registry artifact entry {path, key?, columns?}. Returns True when no error was added."""
+    before = len(rep.errors)
+    rel = spec["path"]
+    if not prod.exists(rel):
+        rep.error(code, rel, "missing")
+        return False
+    if rel.endswith("/"):
+        files = [f for _, _, fs in os.walk(prod.p(rel)) for f in fs if f not in (".gitkeep", ".DS_Store")]
+        if not files:
+            rep.error(code, rel, "directory has no files")
+        return len(rep.errors) == before
+    with open(prod.p(rel), encoding="utf-8") as f:
+        text = f.read()
+    if spec.get("key"):
+        try:
+            doc = json.loads(text) if rel.endswith(".json") else load_yaml_text(text)
+            items = (doc or {}).get(spec["key"]) if isinstance(doc, dict) else None
+        except Exception as e:
+            items = None
+            rep.error(code, rel, f"cannot parse: {e}")
+        if not items:
+            rep.error(code, rel, f"'{spec['key']}' is empty")
+    if strict:
+        for ph in PLACEHOLDERS:
+            if ph in text:
+                rep.error(code, rel, f"template placeholder {ph!r} still present")
+        if rel.endswith(".md"):
+            _, body = split_frontmatter(prod.p(rel))
+            rules = {RESULT_COL: r"pass|fail|n\.?a\.?"}
+            rules.update(spec.get("columns") or {})
+            check_columns(rel, body, rules, rep, code)
+            if "## Self-review" in body and not md_section(body, "Self-review"):
+                rep.error(code, rel, "'## Self-review' section is empty")
+    return len(rep.errors) == before
+
+
+def deps_ok(fnd, states, pid):
+    bad = []
+    for dep in fnd.phases[pid]["depends_on"]:
+        ok = {"approved"} | ({"complete", "in_review"} if not fnd.phases[dep].get("gate") else set())
+        if states.get(dep) not in ok:
+            bad.append((dep, states.get(dep)))
+    return bad
+
+
+def cmd_init(fnd, slug, name, dest_root=PRODUCTS):
+    """Create products/<slug> from the workspace template (P0 start). Never overwrites."""
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug):
+        sys.exit(f"invalid slug {slug!r}: lowercase kebab-case of the NEW product name")
+    if not name.strip() or name.strip() in PLACEHOLDERS:
+        sys.exit("product name is required")
+    dest = os.path.join(dest_root, slug)
+    if os.path.exists(dest):
+        sys.exit(f"refusing to overwrite existing {dest}")
+    shutil.copytree(TEMPLATE, dest)
+    os.remove(os.path.join(dest, "README.md"))
+    for dp, _, fs in os.walk(dest):
+        for fn in fs:
+            if fn.endswith((".md", ".yaml", ".json")) and fn != "_template.md":
+                p = os.path.join(dp, fn)
+                with open(p, encoding="utf-8") as f:
+                    t = fill_placeholders(f.read(), slug).replace("<New Product Name>", name.strip()).replace("<Product name>", name.strip())
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(t)
+    print(f"created {os.path.relpath(dest)} (P0 in_progress)")
+    return 0
+
+
+def cmd_preflight(fnd, product, skill, rep):
+    """Entry check for a phase skill: lifecycle, dependencies, phase isolation, inputs, upstream integrity."""
+    sk = phase_skill(fnd, skill)
+    pid, step = sk["phase"], sk.get("step", 1)
+    if not os.path.isdir(product):
+        if pid == fnd.order[0] and step == 1:
+            rep.info("PHASE", product, "workspace does not exist yet: create it with `factory.py init <slug> --name …`")
+        else:
+            rep.error("PHASE", product, "product workspace does not exist")
+        return
+    full = Report()
+    prod = Product(product, fnd, full)
+    prod.run()
+    if "status.yaml" not in prod.data:
+        rep.error("PHASE", "status.yaml", "missing or unreadable")
+        return
+    st = prod.states
+    state = st[pid]
+    allowed = STARTABLE if step == 1 else WORKING
+    if state not in allowed:
+        why = {"in_review": f"awaiting the human decision on {fnd.gate_of(pid)}; nothing to do until it is recorded",
+               "approved": "approved; changes need an approved CR first (the phase then becomes stale)",
+               "complete": "complete; lifecycle.md defines no reopening of a complete phase — ask the human",
+               "not_started": "not started; run the phase's step-1 skill first"}.get(state, "")
+        rep.error("PHASE", "status.yaml", f"{pid} is {state}: {skill} needs {sorted(allowed)}. {why}".strip())
+    for dep, dstate in deps_ok(fnd, st, pid):
+        rep.error("PHASE", "status.yaml", f"dependency {dep} is {dstate} (needs approved"
+                  f"{'' if fnd.phases[dep].get('gate') else ' or complete'})")
+    for up in sorted(fnd.upstream(pid)):
+        if st[up] in WORKING:
+            rep.error("PHASE", "status.yaml", f"upstream {up} is {st[up]}; finish it first")
+    for other in fnd.order:
+        if other != pid and other not in fnd.upstream(pid) and st[other] in ("in_progress", "rejected"):
+            rep.error("PHASE", "status.yaml", f"{other} is {st[other]}: only one phase at a time (workflow.md)")
+    for rel in fnd.phases[pid]["inputs"]:
+        if not prod.exists(rel):
+            rep.error("PHASE", rel, f"mandatory input of {pid} missing")
+    for r in sk.get("requires") or []:
+        present(prod, r, rep, strict=False)
+    cur = prod.data["status.yaml"].get("current_phase")
+    if cur != pid:
+        rep.info("PHASE", "status.yaml", f"current_phase is {cur}; set it to {pid} when starting")
+    own = {a["path"] for a in fnd.phases[pid]["outputs"]}
+    for i in full.items:
+        if i["level"] == "error":
+            (rep.warn if i["file"] in own else rep.error)(i["code"], i["file"], i["message"])
+
+
+def cmd_postflight(fnd, product, skill, rep):
+    """Exit check: the skill's outputs are filled and, for a phase's final skill, the whole phase validates
+    as if it were complete (non-gated) or in review (gated)."""
+    sk = phase_skill(fnd, skill)
+    pid = sk["phase"]
+    if not os.path.isdir(product):
+        rep.error("PHASE", product, "product workspace does not exist")
+        return
+    gated = fnd.phases[pid].get("gate")
+    assume = {pid: "in_review" if gated else "complete"} if sk.get("final") else None
+    full = Report()
+    prod = Product(product, fnd, full, assume=assume)
+    prod.run()
+    actual = prod.actual.get(pid)
+    if actual not in WORKING:
+        rep.error("PHASE", "status.yaml", f"{pid} is {actual}; the skill sets it to in_progress when it starts")
+    for spec in sk.get("produces") or []:
+        present(prod, spec, rep)
+    for i in full.items:
+        if i["level"] != "info":
+            rep.add(i["level"], i["code"], i["file"], i["message"])
+    if sk.get("final"):
+        rep.info("PHASE", "status.yaml", f"on success set {pid} to {assume[pid]}"
+                 + (f" after preparing gates/{gated}.md" if gated else ""))
+
+
+def cmd_gatecheck(fnd, product, gate, rep):
+    """Check a prepared gate record: pending, fresh fingerprints, full checklist, validator output, self-review."""
+    if gate not in fnd.workflow["gates"]:
+        sys.exit(f"unknown gate {gate}")
+    covers = fnd.workflow["gates"][gate]["covers"]
+    assume = {p: ("in_review" if fnd.phases[p].get("gate") else "complete") for p in covers}
+    full = Report()
+    prod = Product(product, fnd, full, assume=assume)
+    prod.run()
+    rel = f"gates/{gate}.md"
+    if gate not in prod.gates:
+        rep.error("GATE", rel, "gate record missing")
+        return
+    _, fm = prod.gates[gate]
+    if fm.get("status") != "pending":
+        rep.error("GATE", rel, f"status is {fm.get('status')!r}; a prepared gate is 'pending' (only a human decides)")
+    for k in ("approver", "decided_at", "conditions"):
+        if fm.get(k):
+            rep.error("GATE", rel, f"{k} must be empty while pending")
+    if not fm.get("commit"):
+        rep.error("GATE", rel, "commit under review is not set")
+    fps = fm.get("fingerprints") or {}
+    scope = prod.gate_scope(gate)
+    for path in scope:
+        if path not in fps:
+            rep.error("GATE", rel, f"no fingerprint for {path}")
+        elif not prod.exists(path):
+            rep.error("GATE", rel, f"{path} does not exist")
+        elif sha256_path(prod.p(path)) != (fps[path] or {}).get("sha256"):
+            rep.error("GATE", rel, f"fingerprint of {path} is outdated (re-run factory.py fingerprint)")
+    for path in fps:
+        if path not in scope:
+            rep.error("GATE", rel, f"fingerprint for {path}, which {gate} does not cover")
+    _, body = split_frontmatter(prod.p(rel))
+    rows = {r[0]: (h, r) for h, rs in md_tables(body) for r in rs if r}
+    errors_by_code = {i["code"] for i in full.errors}
+    for item in fnd.gates["common"] + fnd.gates["gates"][gate]:
+        if item["id"] not in rows:
+            rep.error("GATE", rel, f"checklist item {item['id']} missing")
+            continue
+        h, r = rows[item["id"]]
+        k = h.index(RESULT_COL) if RESULT_COL in h else -1
+        v = (r[k] if 0 <= k < len(r) else "").lower()
+        if v not in ("pass", "fail", "n.a.", "n.a", "na"):
+            rep.error("GATE", rel, f"{item['id']}: result {v!r} is not pass/fail/n.a.")
+        elif item["type"] == "auto" and v == "pass" and item["code"] in errors_by_code:
+            rep.error("GATE", rel, f"{item['id']} claims pass but factory.py check reports {item['code']} errors")
+    for sec in ("Validator output", "Self-review"):
+        if not md_section(body, sec):
+            rep.error("GATE", rel, f"'## {sec}' section missing or empty")
+    for i in full.errors:
+        rep.warn(i["code"], i["file"], f"(check with covered phases in review) {i['message']}")
+
+
+def next_step(fnd, prod):
+    reg = skill_registry(fnd)
+    by_phase = {}
+    for name, sk in reg.items():
+        if sk.get("phase"):
+            by_phase.setdefault(sk["phase"], []).append((sk.get("step", 1), name, sk))
+    for v in by_phase.values():
+        v.sort(key=lambda x: x[0])
+    pending = sorted(g for g, (_, fm) in prod.gates.items() if fm.get("status") == "pending")
+    if pending:
+        return f"human decision on {', '.join(pending)} (record it with /app-review record)"
+    st = prod.states
+    for pid in fnd.order:
+        if st[pid] in WORKING:
+            for _, name, sk in by_phase.get(pid, []):
+                if not all(present(prod, s, Report()) for s in sk.get("produces") or []):
+                    return f"/{name} ({pid} {st[pid]})"
+            return f"/{by_phase[pid][-1][1]} ({pid} {st[pid]}: outputs filled; run postflight)"
+    for pid in fnd.order:
+        if st[pid] == "not_started" and not deps_ok(fnd, st, pid):
+            return f"/{by_phase[pid][0][1]} (start {pid})"
+    if all(st[p] == "approved" for p in fnd.order):
+        return "all phases approved"
+    return "no phase can start (see states above)"
+
+
+def cmd_status(fnd, product, as_json=False):
+    rep = Report()
+    prod = Product(product, fnd, rep)
+    prod.run()
+    st = prod.data.get("status.yaml") or {}
+    qs = [q for q in prod.items("questions.yaml", "questions") if q.get("status") == "open"]
+    crs = {c: fm.get("status") for c, (_, fm) in prod.crs.items() if fm.get("status") not in ("applied", "rejected")}
+    out = {"product": prod.slug, "current_phase": st.get("current_phase"),
+           "phases": {p: {"state": prod.states[p], "gate": fnd.gate_of(p),
+                          "gate_status": prod.gates.get(fnd.gate_of(p), (None, {}))[1].get("status")} for p in fnd.order},
+           "open_questions": [q.get("id") for q in qs], "open_change_requests": crs,
+           "next_actions": st.get("next_actions") or [],
+           "check": {"errors": len(rep.errors), "warnings": sum(1 for i in rep.items if i["level"] == "warning")},
+           "next": next_step(fnd, prod)}
+    if as_json:
+        print(json.dumps(out, indent=2))
+        return 0
+    print(f"{out['product']} — current phase {out['current_phase']}")
+    for p, v in out["phases"].items():
+        print(f"  {p} {fnd.phases[p]['name']:<32} {v['state']:<12} {v['gate'] or ''} {v['gate_status'] or ''}")
+    print(f"open questions: {', '.join(out['open_questions']) or '—'}")
+    print(f"open change requests: {', '.join(f'{k} ({v})' for k, v in crs.items()) or '—'}")
+    print(f"factory.py check: {out['check']['errors']} error(s), {out['check']['warnings']} warning(s)")
+    for a in out["next_actions"]:
+        print(f"next action: {a}")
+    print(f"next: {out['next']}")
+    return 0
+
+
+SKILL_FM_RE = re.compile(r"^---\n(.*?)\n---\n", re.S)
+
+
+def check_skills(fnd, rep):
+    """Registry ↔ workflow.yaml consistency and SKILL.md structure."""
+    if fnd.skills is None:
+        rep.info("FOUNDATION", "skills", "no phase-skills.yaml registry")
+        return
+    reg, where = fnd.skills["skills"], "phase-skills.yaml"
+    sections = fnd.skills.get("required_sections") or []
+    by_phase = {}
+    for name, sk in reg.items():
+        pid = sk.get("phase")
+        if pid is None:
+            continue
+        if pid not in fnd.phases:
+            rep.error("FOUNDATION", where, f"{name}: unknown phase {pid}")
+            continue
+        by_phase.setdefault(pid, []).append((name, sk))
+        outs = {a["path"] for a in fnd.phases[pid]["outputs"]}
+        for s in sk.get("produces") or []:
+            if s["path"] not in outs:
+                rep.error("FOUNDATION", where, f"{name} produces {s['path']}, not an output of {pid}")
+        avail = outs | {a["path"] for u in fnd.upstream(pid) for a in fnd.phases[u]["outputs"]}
+        for s in sk.get("requires") or []:
+            if s["path"] not in avail:
+                rep.error("FOUNDATION", where, f"{name} requires {s['path']}, not produced by {pid} or upstream")
+    for pid in fnd.order:
+        sks = by_phase.get(pid, [])
+        if not sks:
+            rep.error("FOUNDATION", where, f"no skill for {pid}")
+            continue
+        finals = [n for n, s in sks if s.get("final")]
+        if len(finals) != 1:
+            rep.error("FOUNDATION", where, f"{pid} needs exactly one final skill, has {finals}")
+        steps = sorted(s.get("step", 1) for _, s in sks)
+        if steps != list(range(1, len(sks) + 1)):
+            rep.error("FOUNDATION", where, f"{pid} steps {steps} are not 1..{len(sks)}")
+        last = max(sks, key=lambda x: x[1].get("step", 1))[0]
+        if finals and finals[0] != last:
+            rep.error("FOUNDATION", where, f"{pid}: final skill {finals[0]} is not the last step ({last})")
+        produced = {s["path"] for _, sk in sks for s in sk.get("produces") or []}
+        for a in fnd.phases[pid]["outputs"]:
+            if a["path"] not in produced:
+                rep.error("FOUNDATION", where, f"{pid} output {a['path']} is produced by none of its skills")
+    dirs = {d for d in os.listdir(fnd.skills_dir) if os.path.isfile(os.path.join(fnd.skills_dir, d, "SKILL.md"))}
+    for d in sorted(dirs - set(reg)):
+        rep.warn("FOUNDATION", f"skills/{d}", "SKILL.md not in phase-skills.yaml")
+    for name in reg:
+        p = os.path.join(fnd.skills_dir, name, "SKILL.md")
+        if not os.path.isfile(p):
+            rep.error("FOUNDATION", f"skills/{name}", "SKILL.md missing")
+            continue
+        with open(p, encoding="utf-8") as f:
+            text = f.read()
+        m = SKILL_FM_RE.match(text)
+        fm = load_yaml_text(m.group(1)) if m else None
+        if not isinstance(fm, dict):
+            rep.error("FOUNDATION", f"skills/{name}", "SKILL.md frontmatter missing")
+            continue
+        if fm.get("name") != name:
+            rep.error("FOUNDATION", f"skills/{name}", f"frontmatter name {fm.get('name')!r} != {name}")
+        if fm.get("disable-model-invocation") is not True:
+            rep.error("FOUNDATION", f"skills/{name}", "disable-model-invocation must be true (manually invoked)")
+        if not fm.get("description"):
+            rep.error("FOUNDATION", f"skills/{name}", "description missing")
+        for sec in sections:
+            if not re.search(rf"^## {re.escape(sec)}\s*$", text, re.M):
+                rep.error("FOUNDATION", f"skills/{name}", f"section '## {sec}' missing")
+        if reg[name].get("phase") and f"--skill {name}" not in text:
+            rep.error("FOUNDATION", f"skills/{name}", f"does not run preflight/postflight with --skill {name}")
 
 
 # ── self-test ────────────────────────────────────────────────────────────────
@@ -940,6 +1351,14 @@ def main(argv=None):
     h = sub.add_parser("hash"); h.add_argument("product")
     t = sub.add_parser("trace"); t.add_argument("product")
     sub.add_parser("selftest")
+    i = sub.add_parser("init"); i.add_argument("slug"); i.add_argument("--name", required=True)
+    i.add_argument("--dest", default=PRODUCTS)
+    for cmd in ("preflight", "postflight"):
+        x = sub.add_parser(cmd); x.add_argument("product"); x.add_argument("--skill", required=True)
+        x.add_argument("--json", action="store_true")
+    gc = sub.add_parser("gatecheck"); gc.add_argument("product"); gc.add_argument("--gate", required=True)
+    gc.add_argument("--json", action="store_true")
+    s = sub.add_parser("status"); s.add_argument("product"); s.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     fnd = Foundation()
     if a.cmd == "check-foundation":
@@ -962,6 +1381,22 @@ def main(argv=None):
         return cmd_trace(fnd, a.product)
     if a.cmd == "selftest":
         return _selftest(fnd)
+    if a.cmd == "init":
+        return cmd_init(fnd, a.slug, a.name, a.dest)
+    if a.cmd in ("preflight", "postflight", "gatecheck"):
+        rep = Report()
+        if a.cmd == "gatecheck":
+            cmd_gatecheck(fnd, a.product, a.gate, rep)
+        else:
+            (cmd_preflight if a.cmd == "preflight" else cmd_postflight)(fnd, a.product, a.skill, rep)
+        rep.print(a.json)
+        if not a.json:
+            print("RESULT: " + ("FAIL — stop and report" if rep.errors else "OK"))
+        return 1 if rep.errors else 0
+    if a.cmd == "status":
+        if not os.path.isdir(a.product):
+            sys.exit(f"not a directory: {a.product}")
+        return cmd_status(fnd, a.product, a.json)
     return 2
 
 
