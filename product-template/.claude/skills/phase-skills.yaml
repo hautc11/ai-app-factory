@@ -9,6 +9,8 @@
 #   produces  outputs the skill fills; postflight requires them present, without template placeholders, with a
 #             non-empty `key` list and, for Markdown, a filled self-review table and matching `columns`
 #   requires  artifacts that must already be filled before the skill starts (preflight)
+#   per_task  the skill works one backlog task per run; `factory next` returns the next ready task until
+#             every task in 05-implementation/task-status.yaml is done (then the completion run)
 #   reviewer  subagent (.claude/agents/<name>.md) for the independent review step; null = none.
 #             gatecheck requires the latest reviews/<skill>-NN.md of each reviewed skill of a covered phase
 #             to exist with verdict pass | pass_with_findings.
@@ -91,6 +93,7 @@ skills:
       - {path: 04-architecture/test-plan.yaml, key: test_cases}
   app-implement:
     reviewer: implementation-reviewer
+    per_task: true
     phase: P5
     step: 1
     final: true
@@ -120,3 +123,4 @@ skills:
   app-status: {phase: null}
   app-review: {phase: null}
   app-approve: {phase: null}
+  app-change: {phase: null}

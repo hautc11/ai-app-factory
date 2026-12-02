@@ -27,7 +27,7 @@ Figma: only the **Figma Desktop Bridge** (`figma-console` MCP, configured at use
 
 ## Normal operation
 `/app-next` (do the next step) · `/app-status` (where are we) · `/app-review` (independent review) ·
-`/app-approve` (record the human's gate decision). Phase skills `/app-init` … `/app-release` can also be
+`/app-approve` (record the human's gate or CR decision) · `/app-change` (request a change to approved work). Phase skills `/app-init` … `/app-release` can also be
 run directly. Command reference: `.factory/docs/command-reference.md`.
 
 ## Every session

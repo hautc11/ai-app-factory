@@ -435,5 +435,178 @@ class ApprovalReviewNextTest(unittest.TestCase):
         self.assertEqual(fx.next_action(self.fnd, prod, rep)["action"], "blocked")
 
 
+def dump(ws, rel, extra):
+    p = os.path.join(ws, rel)
+    doc = fx.load_data(p)
+    doc.update(extra)
+    with open(p, "w", encoding="utf-8") as f:
+        fx.yaml.safe_dump(doc, f, sort_keys=False)
+
+
+class ChangeAndTasksTest(unittest.TestCase):
+    """CR lifecycle (create → pending → approve → apply → stale → re-prepare; reject → no change) and
+    task-by-task P5 progression, on the installed product-template registry (with reviewers)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="cr-")
+        self.fnd = fx.Foundation()
+        self.ws = os.path.join(self.tmp, "demo-notes")
+        quiet(fx.cmd_init, self.fnd, "demo-notes", "Demo Notes", self.tmp)
+        ws = self.ws
+        fill_cells(os.path.join(ws, "00-intake/product-brief.md"), "pass")
+        fill_cells(os.path.join(ws, "00-intake/authorization.md"), "no")
+        ev = {"id": "EV-001", "type": "adb_screenshot", "description": "x", "file": None, "captured_at": "2026-01-01",
+              "captured_by": "t", "device": "emu", "app_version": "1.0", "redacted": True}
+        dump(ws, "01-discovery/evidence.yaml", {"evidence": [ev]})
+        sup = {"basis": "observed", "confidence": "high", "evidence": ["EV-001"]}
+        dump(ws, "01-discovery/screens.yaml", {"screens": [dict(sup, id="S-001", name="Home", purpose="p", scope="in_scope",
+                                                            states=[dict(sup, id="ST-001", name="empty")])], "navigation": []})
+        dump(ws, "02-spec/spec.yaml", {
+            "features": [dict(sup, id="F-001", title="t", goal="g", priority="must", scope="in_scope", screens=["S-001"],
+                              offline={"strategy": "local"})],
+            "flows": [dict(sup, id="FL-001", title="t", scope="in_scope", features=["F-001"],
+                           steps=[{"screen": "S-001", "state": "ST-001", "action": "a"}])],
+            "rules": [dict(sup, id="BR-001", statement="Totals round down", scope="in_scope", features=["F-001"])],
+            "entities": [], "nfrs": []})
+        set_states(ws, P0="approved", P1="complete", P2="approved")
+        for g in ("G0", "G1"):
+            gate_record(ws, self.fnd, g, status="approved")
+        fx.write_reviews(ws, self.fnd, "demo-notes", ("P1", "P2"))
+        self.assertEqual(self.check().errors, [])
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def check(self):
+        rep = fx.Report()
+        fx.Product(self.ws, self.fnd, rep).run()
+        return rep
+
+    def nxt(self):
+        rep = fx.Report()
+        prod = fx.Product(self.ws, self.fnd, rep)
+        prod.run()
+        return fx.next_action(self.fnd, prod, rep)
+
+    def cr_new(self, **kw):
+        return quiet(fx.cmd_cr_new, self.fnd, self.ws, kw.get("title", "Round totals up"),
+                     "Totals round up instead of down", "Reference rounds up (EV-001)", kw.get("ids", ["BR-001"]), [])
+
+    def approve_cr(self, cr, decision):
+        return quiet(fx.cmd_approve, self.fnd, self.ws, None, cr, decision, "Hau Tran", f"{decision} {cr}", [], None)
+
+    def spec_sha(self):
+        return fx.sha256_file(os.path.join(self.ws, "02-spec/spec.yaml"))
+
+    def test_impact_traces_downstream(self):
+        imp = fx.cmd_cr_impact(self.fnd, self.ws, ["F-001"], [])
+        self.assertTrue({"F-001", "FL-001", "BR-001"} <= set(imp["ids"]))
+        self.assertIn("02-spec/spec.yaml", imp["approved_artifacts"])
+        self.assertEqual(imp["stale_gates"], ["G1"])
+        self.assertEqual(imp["stale_phases"], ["P2"])
+
+    def test_create_approve_apply_stale_reprepare(self):
+        self.assertEqual(quiet(fx.cmd_cr_new, self.fnd, self.ws, "t", "c", "r", ["F-999"], []), 1)   # unknown ID
+        self.assertEqual(self.cr_new(), 0)
+        fm, body = fx.split_frontmatter(os.path.join(self.ws, "changes/CR-001.md"))
+        self.assertEqual((fm["status"], fm["approver"]), ("pending", None))
+        self.assertIn("02-spec/spec.yaml", fm["affects_artifacts"])
+        self.assertIn("| Gates that become stale | G1 |", body)
+        self.assertEqual(self.check().errors, [])
+        n = self.nxt()
+        self.assertEqual(n["action"], "human_decision")
+        self.assertIn("/app-approve CR-001", n["blockers"][0])
+        self.assertEqual(self.approve_cr("CR-001", "approved"), 0)
+        n = self.nxt()
+        self.assertEqual((n["action"], n["cr"]), ("apply_cr", "CR-001"))
+        # applying before editing, or without a version bump, is refused
+        self.assertEqual(quiet(fx.cmd_cr_applied, self.fnd, self.ws, "CR-001"), 1)
+        spec = os.path.join(self.ws, "02-spec/spec.yaml")
+        doc = fx.load_data(spec)
+        doc["rules"][0]["statement"] = "Totals round up"
+        with open(spec, "w") as f:
+            fx.yaml.safe_dump(doc, f, sort_keys=False)
+        self.assertIn("VERSION", self.check().codes("error"))
+        self.assertEqual(quiet(fx.cmd_cr_applied, self.fnd, self.ws, "CR-001"), 1)
+        doc["meta"]["version"] = 2
+        doc["meta"]["status"] = "draft"
+        with open(spec, "w") as f:
+            fx.yaml.safe_dump(doc, f, sort_keys=False)
+        self.assertEqual(quiet(fx.cmd_cr_applied, self.fnd, self.ws, "CR-001"), 0)
+        fm, body = fx.split_frontmatter(os.path.join(self.ws, "changes/CR-001.md"))
+        self.assertEqual(fm["status"], "applied")
+        self.assertIn("`02-spec/spec.yaml` → version 2", body)
+        phases = fx.load_data(os.path.join(self.ws, "status.yaml"))["phases"]
+        self.assertEqual((phases["P1"]["state"], phases["P2"]["state"]), ("complete", "stale"))
+        self.assertEqual(self.check().errors, [])
+        n = self.nxt()
+        self.assertEqual((n["action"], n["skill"], n["phase"]), ("run_skill", "app-spec", "P2"))
+        # re-prepare G1 through the gate flow, then the human approves again
+        gate_record(self.ws, self.fnd, "G1")
+        set_states(self.ws, P2="in_review")
+        rep = fx.Report(); fx.cmd_gatecheck(self.fnd, self.ws, "G1", rep)
+        self.assertEqual(rep.errors, [], rep.items)
+        self.assertEqual(self.nxt()["action"], "human_decision")
+        self.assertEqual(quiet(fx.cmd_approve, self.fnd, self.ws, "G1", None, "approved", "Hau Tran", "Approve", [], None), 0)
+        self.assertEqual(self.check().errors, [])
+        n = self.nxt()
+        self.assertEqual((n["action"], n["skill"]), ("run_skill", "app-design"))
+
+    def test_rejected_cr_changes_nothing(self):
+        before, nxt_before = self.spec_sha(), self.nxt()
+        self.assertEqual(self.cr_new(), 0)
+        self.assertEqual(self.approve_cr("CR-001", "rejected"), 0)
+        fm, _ = fx.split_frontmatter(os.path.join(self.ws, "changes/CR-001.md"))
+        self.assertEqual(fm["status"], "rejected")
+        self.assertEqual(self.spec_sha(), before)
+        self.assertEqual(quiet(fx.cmd_cr_applied, self.fnd, self.ws, "CR-001"), 1)
+        n = self.nxt()
+        self.assertEqual((n["action"], n["skill"]), (nxt_before["action"], nxt_before["skill"]))
+        self.assertEqual(self.check().errors, [])
+
+    def test_implement_one_task_at_a_time(self):
+        ws = self.ws
+        dump(ws, "03-design/design-map.yaml", {"figma_file": None, "entries": [{"screen": "S-001", "state": "ST-001"}]})
+        tasks = [{"id": "T-001", "title": "a", "implements": ["F-001", "FL-001", "BR-001"], "tests": ["TC-001"]},
+                 {"id": "T-002", "title": "b", "implements": ["F-001"], "depends_on": ["T-003"]},
+                 {"id": "T-003", "title": "c", "implements": ["F-001"], "depends_on": ["T-001"]}]
+        dump(ws, "04-architecture/backlog.yaml", {"tasks": tasks})
+        dump(ws, "04-architecture/test-plan.yaml", {"test_cases": [{"id": "TC-001", "title": "t", "verifies": ["F-001", "FL-001", "BR-001"],
+                                                                    "level": "unit", "steps": ["s"], "expected": "e", "automated": True}]})
+        set_states(ws, P3="approved", P4="approved")
+        for g in ("G2", "G3"):
+            gate_record(ws, self.fnd, g, status="approved")
+        fx.write_reviews(ws, self.fnd, "demo-notes", ("P3", "P4"))
+        self.assertEqual(self.check().errors, [])
+        n = self.nxt()
+        self.assertEqual((n["skill"], n["task"]), ("app-implement", "T-001"))     # P5 start
+        os.makedirs(os.path.join(ws, "app"))
+        with open(os.path.join(ws, "app", "build.gradle.kts"), "w") as f:
+            f.write("// app\n")
+        set_states(ws, P5="in_progress")
+
+        def statuses(**kw):
+            dump(ws, "05-implementation/task-status.yaml",
+                 {"tasks": [{"id": i, "status": kw.get(i.replace("-", "_"), "todo")} for i in ("T-001", "T-002", "T-003")]})
+        statuses()
+        self.assertEqual(self.nxt()["task"], "T-001")
+        statuses(T_001="done")
+        n = self.nxt()
+        self.assertEqual((n["action"], n["task"]), ("run_skill", "T-003"))        # T-002 waits for T-003
+        statuses(T_001="done", T_002="in_progress")
+        self.assertEqual(self.nxt()["task"], "T-002")                             # resume in_progress first
+        statuses(T_001="done", T_003="blocked")
+        n = self.nxt()
+        self.assertEqual(n["action"], "blocked")
+        self.assertTrue(any("T-003 is blocked" in b for b in n["blockers"]))
+        statuses(T_001="done", T_002="done", T_003="done")
+        n = self.nxt()                                                            # completion run: review missing
+        self.assertEqual((n["skill"], n["task"]), ("app-implement", None))
+        self.assertIn("no independent review", n["reason"])
+        fx.write_reviews(ws, self.fnd, "demo-notes", ("P5",))
+        n = self.nxt()
+        self.assertIn("finish /app-implement", n["reason"])
+
+
 if __name__ == "__main__":
     unittest.main()

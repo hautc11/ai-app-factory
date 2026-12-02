@@ -101,7 +101,7 @@ class FactoryctlTest(unittest.TestCase):
         reg = yl(os.path.join(dest, ".claude/skills/phase-skills.yaml"))
         for name in reg["skills"]:
             self.assertTrue(os.path.isfile(os.path.join(dest, ".claude/skills", name, "SKILL.md")), name)
-        for name in ("app-next", "app-status", "app-review", "app-approve"):
+        for name in ("app-next", "app-status", "app-review", "app-approve", "app-change"):
             self.assertIn(name, reg["skills"])
         agents = [f for f in os.listdir(os.path.join(dest, ".claude/agents")) if f.endswith("-reviewer.md")]
         self.assertEqual(len(agents), 8)

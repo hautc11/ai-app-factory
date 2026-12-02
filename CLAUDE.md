@@ -8,7 +8,7 @@ distinct visual identity and original implementation. Product work never happens
 ## Commands (manually invoked skills, `.claude/skills/`)
 `/factory-new <name>` create a product repo · `/factory-update <path>` controlled sync ·
 `/factory-doctor [path]` health · `/factory-feedback <summary>` record product feedback.
-Inside a product repo: `/app-next`, `/app-status`, `/app-review`, `/app-approve` (+ phase skills).
+Inside a product repo: `/app-next`, `/app-status`, `/app-review`, `/app-approve`, `/app-change` (+ phase skills).
 Docs: `QUICK_START.md`, `docs/setup-guide.md`, `docs/command-reference.md`, `docs/architecture.md`.
 
 ## Principles

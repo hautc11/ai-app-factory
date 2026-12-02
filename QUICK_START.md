@@ -25,5 +25,6 @@ claude
 | `/app-status` | To see progress, blockers, approvals and what comes next |
 | `/app-review` | To get an independent review of the current phase |
 | `/app-approve G<n> approved <your name>` | When a gate is ready and you decide (or `rejected`, `approved_with_conditions "<conditions>"`) |
+| `/app-change "<what should change>"` | To change something already approved; then `/app-approve CR-### approved <your name>` and `/app-next` applies it |
 
 Repeat `/app-next` → (review the gate package in `gates/G<n>.md`) → `/app-approve` until G5 is approved.

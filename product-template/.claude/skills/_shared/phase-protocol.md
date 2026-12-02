@@ -59,7 +59,7 @@ steps. Normative sources win over this file: `.factory/foundation/workflows/work
 | Reviewer verdict `fail` twice on the same finding | Stop; report the disagreement for the human to decide (`DEC`). |
 | `.factory/` missing or modified (manifest mismatch) | Stop; ask the human to run `/factory-doctor` or `/factory-update` from the factory. |
 | Input missing / invalid / unapproved | Stop; report the path and the validator message. |
-| Approved artifact needs a change | Draft `changes/CR-###.md` from `changes/_template.md` (`status: draft`), stop, ask the human to decide. |
+| Approved artifact needs a change | Stop; tell the human to raise it with `/app-change "<description>"` (or, when they ask you to, follow `_shared/change-procedure.md` §Create). Never edit the approved artifact. |
 | Rule conflict or ambiguous request | Stop and ask (`CLAUDE.md`: precedence in `rule-application.md`). |
 | Destructive or risky action needed | Ask in chat for that exact action; proceed only on an explicit yes (`safety.md`). |
 | Tool / device / Figma unavailable | Stop; record the blocker in `status.yaml` `notes` and `next_actions`; commit what is valid. |

@@ -1,6 +1,6 @@
 # Architecture — factory and product repositories
 
-Version: factory 0.2.0, product layout 1 (2026-12-02). Supersedes the in-repo `products/<slug>/` layout.
+Version: factory 0.2.1, product layout 1 (2026-12-02). Supersedes the in-repo `products/<slug>/` layout.
 
 ## 1. Two kinds of repositories
 | | Factory repository (this one) | Product repository (one per app) |
@@ -74,6 +74,20 @@ Phases P0–P7 and gates G0–G5 are unchanged (`foundation/workflows/workflow.y
   names, missing statements, stale fingerprints and missing/failed reviews, then records the decision
   verbatim and updates phase states.
 
+- **Change requests** (0.2.1): `/app-change` raises `changes/CR-###.md` with impact traced by
+  `factory cr-new` (reverse trace links from the seed IDs → affected IDs, artifacts, approved artifacts,
+  stale gates/phases, test cases, tasks), `status: pending`. `/app-approve CR-###` decides. `factory next`
+  returns `apply_cr` for an approved, unapplied CR; `/app-next` owns application
+  (`_shared/change-procedure.md` §Apply): edit only the CR's artifacts, bump versions, then
+  `factory cr-applied` marks the CR `applied` and the affected phases `stale`; the next `/app-next` reworks
+  the earliest stale phase and re-prepares its gate. Rejected CRs change nothing. Stale marking is
+  precise: a stale gate makes its gated phase stale, and a non-gated covered phase (P1, P5) only if its
+  own inputs/outputs changed.
+- **Task-by-task P5** (0.2.1): `app-implement` is `per_task` in the registry; `factory next` returns
+  `run_skill app-implement` with `task` = the in-progress task, else the first `todo` whose `depends_on`
+  are done, until all tasks are done; then the completion run (full build/lint/tests, postflight, full
+  review). Each task gets a light reviewer check recorded in task-status `notes`.
+
 ## 6. MCP
 User-level `figma-console` connection config; product repositories hold only the server name
 (`.factory/product.yaml`) and Figma document references/mappings (`03-design/design-map.yaml`). See `mcp-setup.md`.
@@ -89,6 +103,8 @@ User-level `figma-console` connection config; product repositories hold only the
 | AD-06 | Before G0, only device listing and the named package's metadata may be read (`reference-access.md`) | lets `/factory-new` and `/app-init` capture the version (skills-review A3) |
 | AD-07 | Gate decisions are written only by `factory approve` via `/app-approve` | deterministic, testable human-only approval |
 | AD-08 | Reviews are living artifacts `reviews/`, required by gates | persisted, independent findings |
+| AD-09 | `/app-next` (action `apply_cr`) is the single owner of applying approved CRs | one clear owner; human decides via `/app-approve` |
+| AD-10 | P5 runs one backlog task per invocation (`per_task`) | small reviewable increments; resumable from state |
 
 ## 8. Migration of the previous layout
 The factory held no product workspaces (`products/` contained only a README), so nothing was migrated.

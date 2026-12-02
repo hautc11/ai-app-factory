@@ -20,6 +20,11 @@ Commands
                                       human_decision | blocked | done (with skill, phase, reason, blockers).
   approve <product> --gate G|--cr CR --decision D --approver NAME --statement TEXT [--conditions C ...]
                                       Record a human decision (re-validates the gate first; used by /app-approve).
+  cr-impact <product> --ids ID... [--artifacts P...]   Traced impact of a change (read-only).
+  cr-new <product> --title T --change C --reason R --ids ID... [--artifacts P...]
+                                      Create changes/CR-###.md (pending) with the traced impact (/app-change).
+  cr-applied <product> --cr CR-###    After editing an approved CR's artifacts: verify versions, set the CR
+                                      applied and the affected phases stale (apply_cr in /app-next).
   doctor <product>                    Product repository health: layout, factory manifest integrity, registry, agents.
 
 Layouts: in the factory repository this file is tools/validation/factory.py (products are separate
@@ -249,6 +254,7 @@ class Product:
         self.actual = {}                   # phase states as recorded in status.yaml
         self.slug = product_slug(self.path)
         self.reviews = {}        # skill -> [(n, rel, fm)] sorted by n
+        self.stale_phases = set()
         self.f, self.r = fnd, report
         self.data, self.md = {}, {}
         self.defs = {}           # id -> (file, kind)
@@ -631,7 +637,7 @@ class Product:
                 missing = [p for p in self.gate_scope(gate) if p not in fps]
                 for m in missing:
                     self.r.error("APPROVAL", rel, f"approved without fingerprint for {m}")
-                stale = False
+                stale, changed = False, set()
                 for path, fp in fps.items():
                     if not self.exists(path):
                         self.r.error("APPROVAL", rel, f"approved artifact {path} no longer exists")
@@ -643,18 +649,83 @@ class Product:
                         self.r.error("APPROVAL", rel, f"{path} changed after approval without an approved CR")
                     else:
                         stale = True
+                        changed.add(path)
                         self.r.warn("STALE", rel, f"{path} changed via {', '.join(crs)} — {gate} needs re-review")
                     v_now, v_then = artifact_version(self.p(path)), (fp or {}).get("version")
                     if v_then is not None and v_now == v_then:
                         self.r.error("VERSION", path, f"content changed since {gate} approval but version is still {v_now}")
                 if stale:
-                    stale_phases |= set(covers)
+                    for pid in covers:   # gated phase always; a non-gated covered phase only if its own files changed
+                        ph = self.f.phases[pid]
+                        own = set(ph["inputs"]) | {a["path"] for a in ph["outputs"]}
+                        if ph.get("gate") == gate or own & changed:
+                            stale_phases.add(pid)
         for p in sorted(set(stale_phases)):
             for d in self.f.downstream(p):
                 if d not in stale_phases and self.states.get(d) not in ("not_started",):
                     stale_phases.add(d)
                     self.r.warn("STALE", "status.yaml", f"{d} is downstream of stale {p} — needs impact review")
+        self.stale_phases = set(stale_phases)
         self.check_lifecycle(stale_phases)
+
+    # change impact (CR) -----------------------------------------------------
+    def impact(self, ids=(), artifacts=()):
+        """Transitive impact of changing `ids` / `artifacts`: items that reference an affected item
+        (reverse trace links), the artifacts that define or mention them, approved gates that become
+        stale, downstream phases, and affected test cases."""
+        items = []   # (rel, id or None, refs)
+        for rel, doc in self.data.items():
+            if not isinstance(doc, dict) or rel in ("status.yaml", "decisions.yaml", "questions.yaml"):
+                continue
+            for k, v in doc.items():
+                if k == "meta" or not isinstance(v, list):
+                    continue
+                for it in v:
+                    if isinstance(it, dict):
+                        refs = {m.group(0) for m in ID_IN_TEXT.finditer(json.dumps(it))}
+                        own = it.get("id") if isinstance(it.get("id"), str) else None
+                        items.append((rel, own, refs - {own}))
+                        if rel == "01-discovery/screens.yaml":   # states live inside screens
+                            for st in it.get("states") or []:
+                                if isinstance(st, dict) and st.get("id"):
+                                    items.append((rel, st["id"], {it.get("id")}))
+        affected = set(ids)
+        while True:
+            new = {own for rel, own, refs in items if own and own not in affected and refs & affected}
+            if not new:
+                break
+            affected |= new
+        arts = set(a.rstrip("/") + ("/" if a.endswith("/") else "") for a in artifacts)
+        for rel, own, refs in items:
+            if (own and own in affected) or (not own and refs & affected):
+                arts.add(rel)
+        for rel, (_, body) in self.md.items():
+            if {m.group(0) for m in ID_IN_TEXT.finditer(body or "")} & affected:
+                arts.add(rel)
+        if any(i.startswith("T-") for i in affected) and self.exists("app/"):
+            arts.add("app/")
+        approved_scope = {}
+        for gate, (_, fm) in self.gates.items():
+            if fm.get("status") in APPROVED and gate in self.f.workflow["gates"]:
+                for path in self.gate_scope(gate):
+                    approved_scope.setdefault(path, set()).add(gate)
+        direct = sorted({g for a in arts for g in approved_scope.get(a, ())})
+        phases = set()
+        for g in direct:
+            for pid in self.f.workflow["gates"][g]["covers"]:
+                ph = self.f.phases[pid]
+                own = set(ph["inputs"]) | {a["path"] for a in ph["outputs"]}
+                if ph.get("gate") == g or own & arts:
+                    phases.add(pid)
+        for pid in list(phases):
+            phases |= {d for d in self.f.downstream(pid) if self.states.get(d) != "not_started"}
+        stale_gates = sorted({self.f.gate_of(p) for p in phases if self.f.gate_of(p) in self.gates
+                              and self.gates[self.f.gate_of(p)][1].get("status") in APPROVED})
+        kind = lambda pre: sorted(i for i in affected if i.split("-")[0] == pre)
+        return {"ids": sorted(affected), "artifacts": sorted(arts),
+                "approved_artifacts": sorted(a for a in arts if a in approved_scope),
+                "stale_gates": stale_gates, "stale_phases": sorted(phases),
+                "test_cases": kind("TC"), "tasks": kind("T")}
 
     def check_lifecycle(self, stale_phases):
         for pid in self.f.order:
@@ -1141,13 +1212,17 @@ def next_action(fnd, prod, rep=None):
     for v in by_phase.values():
         v.sort(key=lambda x: x[0])
     out = lambda action, reason, **kw: dict({"action": action, "skill": None, "phase": None, "gate": None,
-                                              "reason": reason, "blockers": []}, **kw)
+                                              "task": None, "cr": None, "reason": reason, "blockers": []}, **kw)
     pending = sorted(g for g, (_, fm) in prod.gates.items() if fm.get("status") == "pending")
     pend_cr = sorted(c for c, (_, fm) in prod.crs.items() if fm.get("status") == "pending")
     if pending or pend_cr:
         items = pending + pend_cr
         return out("human_decision", f"awaiting the human decision on {', '.join(items)}",
                    gate=(pending or [None])[0], blockers=[f"/app-approve {i} <approved|approved_with_conditions|rejected> <your name>" for i in items])
+    to_apply = sorted(c for c, (_, fm) in prod.crs.items() if fm.get("status") == "approved")
+    if to_apply:
+        return out("apply_cr", f"{to_apply[0]} is approved and not yet applied: apply it "
+                   "(.claude/skills/_shared/change-procedure.md §Apply)", cr=to_apply[0])
     errs = rep.errors if rep else []
     if any(i["code"] == "LIFECYCLE" and "must be stale" in i["message"] for i in errs):
         return out("invalidate", "an approved input changed under an approved CR; mark affected phases stale "
@@ -1162,6 +1237,14 @@ def next_action(fnd, prod, rep=None):
             continue
         skills = by_phase.get(pid, [])
         for _, name, sk in skills:
+            if sk.get("per_task"):
+                tp = task_progress(prod)
+                if tp["total"] and tp["done"] < tp["total"]:
+                    if tp["next"]:
+                        return out("run_skill", f"{pid} is {st[pid]}: {tp['done']}/{tp['total']} tasks done; next task "
+                                   f"{tp['next']} with /{name}", skill=name, phase=pid, task=tp["next"])
+                    return out("blocked", f"{pid}: {tp['done']}/{tp['total']} tasks done; no task is ready",
+                               phase=pid, blockers=tp["blocked"])
             if not all(present(prod, s, Report()) for s in sk.get("produces") or []):
                 verb = "rework" if st[pid] in ("rejected", "stale") else "continue"
                 return out("run_skill", f"{pid} is {st[pid]}; {verb} with /{name} (outputs not complete)", skill=name, phase=pid)
@@ -1177,12 +1260,42 @@ def next_action(fnd, prod, rep=None):
                    skill=last, phase=pid)
     for pid in fnd.order:
         if st[pid] == "not_started" and not deps_ok(fnd, st, pid):
-            first = by_phase[pid][0][1]
-            return out("run_skill", f"start {pid} ({fnd.phases[pid]['name']}) with /{first}", skill=first, phase=pid)
+            first, sk = by_phase[pid][0][1], by_phase[pid][0][2]
+            task = task_progress(prod)["next"] if sk.get("per_task") else None
+            return out("run_skill", f"start {pid} ({fnd.phases[pid]['name']}) with /{first}"
+                       + (f", task {task}" if task else ""), skill=first, phase=pid, task=task)
     if all(st[p] == "approved" for p in fnd.order):
         return out("done", "all phases approved")
     blockers = [f"{p} is {st[p]}" for p in fnd.order if st[p] not in ("approved", "not_started")]
     return out("blocked", "no phase can start or continue", blockers=blockers)
+
+
+def task_progress(prod):
+    """Backlog tasks vs task-status: counts, the next ready task (in_progress first, then the first todo
+    whose depends_on are all done, in backlog order) and why remaining tasks are not ready."""
+    backlog = prod.items("04-architecture/backlog.yaml", "tasks")
+    status = {t.get("id"): t.get("status") for t in prod.items("05-implementation/task-status.yaml", "tasks")}
+    st = {t.get("id"): status.get(t.get("id"), "todo") for t in backlog}
+    done = {i for i, s in st.items() if s == "done"}
+    nxt = next((t.get("id") for t in backlog if st[t.get("id")] == "in_progress"), None)
+    blocked = []
+    for t in backlog:
+        i = t.get("id")
+        if st[i] == "blocked":
+            blocked.append(f"{i} is blocked (see task-status notes)")
+        elif st[i] == "todo":
+            missing = [d for d in t.get("depends_on") or [] if d not in done]
+            if not missing and nxt is None:
+                nxt = i
+            elif missing:
+                blocked.append(f"{i} waits for {', '.join(missing)}")
+    return {"total": len(backlog), "done": len(done), "next": nxt, "blocked": blocked}
+
+
+def next_task(fnd, product):
+    prod = Product(product, fnd, Report())
+    prod.run()
+    return task_progress(prod)
 
 
 def next_step(fnd, prod, rep=None):
@@ -1191,7 +1304,7 @@ def next_step(fnd, prod, rep=None):
     if n["action"] == "human_decision":
         return f"human decision on {n['reason'].rsplit(' on ', 1)[1]} (record it with /app-approve)"
     if n["action"] == "run_skill":
-        return f"/{n['skill']} ({n['reason']})"
+        return f"/{n['skill']}{' ' + n['task'] if n.get('task') else ''} ({n['reason']})"
     return f"{n['action']}: {n['reason']}"
 
 
@@ -1212,6 +1325,7 @@ def cmd_status(fnd, product, as_json=False):
            "open_questions": [q.get("id") for q in qs], "open_change_requests": crs,
            "next_actions": st.get("next_actions") or [],
            "check": {"errors": len(rep.errors), "warnings": sum(1 for i in rep.items if i["level"] == "warning")},
+           "tasks": task_progress(prod),
            "next": next_step(fnd, prod, rep), "next_detail": next_action(fnd, prod, rep)}
     if as_json:
         print(json.dumps(out, indent=2))
@@ -1226,6 +1340,9 @@ def cmd_status(fnd, product, as_json=False):
         print(f"review: {s} {v['verdict']} ({v['latest']})")
     print(f"open questions: {', '.join(out['open_questions']) or '—'}")
     print(f"open change requests: {', '.join(f'{k} ({v})' for k, v in crs.items()) or '—'}")
+    tp = out["tasks"]
+    if tp["total"]:
+        print(f"P5 tasks: {tp['done']}/{tp['total']} done" + (f", next {tp['next']}" if tp["next"] else ""))
     print(f"factory.py check: {out['check']['errors']} error(s), {out['check']['warnings']} warning(s)")
     for a in out["next_actions"]:
         print(f"next action: {a}")
@@ -1323,6 +1440,96 @@ def cmd_approve(fnd, product, gate, cr, decision, approver, statement, condition
     with open(sp, "w", encoding="utf-8") as f:
         yaml.safe_dump(st, f, sort_keys=False, allow_unicode=True)
     print(f"recorded {gate}: {decision} by {approver} on {date}; phases {', '.join(covers)} updated")
+    return 0
+
+
+def _next_cr_id(product):
+    nums = [int(m.group(1)) for f in os.listdir(os.path.join(product, "changes"))
+            if (m := re.fullmatch(r"CR-(\d{3,})\.md", f))]
+    return f"CR-{(max(nums) + 1 if nums else 1):03d}"
+
+
+def cmd_cr_impact(fnd, product, ids, artifacts):
+    rep = Report()
+    prod = Product(product, fnd, rep)
+    prod.run()
+    unknown = [i for i in ids if i not in prod.defs]
+    imp = prod.impact(ids, artifacts)
+    imp["unknown_ids"] = unknown
+    return imp
+
+
+def cmd_cr_new(fnd, product, title, change, reason, ids, artifacts, raised_by="claude-code"):
+    """Create changes/CR-###.md (status pending) with a traced impact. Never decides it."""
+    title, change, reason = (title or "").strip(), (change or "").strip(), (reason or "").strip()
+    if not (title and change and reason):
+        print("REFUSED: --title, --change and --reason are required")
+        return 1
+    imp = cmd_cr_impact(fnd, product, ids, artifacts)
+    if imp["unknown_ids"]:
+        print(f"REFUSED: unknown IDs {', '.join(imp['unknown_ids'])}")
+        return 1
+    if not imp["approved_artifacts"]:
+        print("REFUSED: nothing approved is affected — change the artifacts in their phase without a CR")
+        return 1
+    cid = _next_cr_id(product)
+    tpl = os.path.join(product, "changes", "_template.md")
+    _, body_tpl = split_frontmatter(tpl) if os.path.isfile(tpl) else (None, "")
+    j = lambda xs: ", ".join(xs) or "—"
+    fm = {"id": cid, "title": title, "status": "pending", "raised_by": raised_by,
+          "raised_at": _dt.date.today().isoformat(), "affects_ids": imp["ids"],
+          "affects_artifacts": imp["approved_artifacts"], "approver": None, "decided_at": None}
+    body = (f"\n# {cid} — {title}\n\n## Change\n{change}\n\n## Reason (evidence, defect, decision)\n{reason}\n\n"
+            f"## Impact\nGenerated by `factory.py cr-new` from trace links (seeds: {j(list(ids) + list(artifacts))}).\n\n"
+            f"| Aspect | Value |\n|---|---|\n| Affected IDs | {j(imp['ids'])} |\n"
+            f"| Approved artifacts to change | {j(imp['approved_artifacts'])} |\n"
+            f"| Other artifacts referencing them | {j([a for a in imp['artifacts'] if a not in imp['approved_artifacts']])} |\n"
+            f"| Gates that become stale | {j(imp['stale_gates'])} |\n| Phases to re-review | {j(imp['stale_phases'])} |\n"
+            f"| Test cases affected | {j(imp['test_cases'])} |\n| Tasks affected | {j(imp['tasks'])} |\n\n"
+            "Approving this CR permits changing exactly the approved artifacts above; each changed artifact bumps "
+            "`version`. Decision: `/app-approve " + cid + " approved|rejected <name>`.\n")
+    _write_frontmatter(os.path.join(product, "changes", f"{cid}.md"), fm, body)
+    print(json.dumps({"created": f"changes/{cid}.md", **imp}, indent=2))
+    return 0
+
+
+def cmd_cr_applied(fnd, product, cr):
+    """Mark an approved CR applied after its artifacts were edited: checks versions, no unauthorized
+    change, then sets the CR `applied` and the affected phases `stale` (re-preparation follows)."""
+    rel = os.path.join(product, "changes", f"{cr}.md")
+    if not os.path.isfile(rel):
+        print(f"REFUSED: changes/{cr}.md does not exist")
+        return 1
+    fm, body = split_frontmatter(rel)
+    if (fm or {}).get("status") != "approved":
+        print(f"REFUSED: {cr} is {(fm or {}).get('status')!r}; only an approved CR can be applied")
+        return 1
+    rep = Report()
+    prod = Product(product, fnd, rep)
+    prod.run()
+    bad = [i for i in rep.errors if i["code"] in ("APPROVAL", "VERSION", "SCHEMA", "IDS")]
+    if bad:
+        rep.print()
+        print("REFUSED: fix the errors above (bump versions; change only the CR's artifacts)")
+        return 1
+    changed = sorted({i["message"].split(" changed via")[0] for i in rep.items
+                      if i["code"] == "STALE" and f"via " in i["message"] and cr in i["message"]})
+    if not changed:
+        print(f"REFUSED: none of {cr}'s artifacts differs from its approved fingerprint; edit them first")
+        return 1
+    fm["status"] = "applied"
+    lines = "\n".join(f"- `{c}` → version {artifact_version(prod.p(c))}" for c in changed)
+    _write_frontmatter(rel, fm, body.rstrip("\n") + f"\n\n## Application\nApplied {_dt.date.today().isoformat()}:\n{lines}\n")
+    sp = os.path.join(product, "status.yaml")
+    st = load_data(sp)
+    stale = sorted(p for p in prod.stale_phases if st["phases"][p]["state"] not in ("not_started", "in_progress"))
+    for p in stale:
+        st["phases"][p] = {"state": "stale"}
+    st["next_actions"] = (st.get("next_actions") or []) + [f"Re-prepare after {cr}: {', '.join(stale)} (/app-next)"]
+    st.setdefault("meta", {})["updated"] = _dt.date.today().isoformat()
+    with open(sp, "w", encoding="utf-8") as f:
+        yaml.safe_dump(st, f, sort_keys=False, allow_unicode=True)
+    print(f"{cr} applied: {', '.join(changed)}; stale: {', '.join(stale) or '—'}")
     return 0
 
 
@@ -1639,6 +1846,13 @@ def main(argv=None):
     ap_.add_argument("--statement", required=True); ap_.add_argument("--conditions", action="append", default=[])
     ap_.add_argument("--date")
     d = sub.add_parser("doctor"); d.add_argument("product"); d.add_argument("--json", action="store_true")
+    ci = sub.add_parser("cr-impact"); ci.add_argument("product"); ci.add_argument("--ids", nargs="*", default=[])
+    ci.add_argument("--artifacts", nargs="*", default=[])
+    cn = sub.add_parser("cr-new"); cn.add_argument("product"); cn.add_argument("--title", required=True)
+    cn.add_argument("--change", required=True); cn.add_argument("--reason", required=True)
+    cn.add_argument("--ids", nargs="*", default=[]); cn.add_argument("--artifacts", nargs="*", default=[])
+    cn.add_argument("--raised-by", default="claude-code")
+    ca = sub.add_parser("cr-applied"); ca.add_argument("product"); ca.add_argument("--cr", required=True)
     a = ap.parse_args(argv)
     fnd = Foundation()
     if a.cmd == "check-foundation":
@@ -1673,7 +1887,7 @@ def main(argv=None):
         if not a.json:
             print("RESULT: " + ("FAIL — stop and report" if rep.errors else "OK"))
         return 1 if rep.errors else 0
-    if a.cmd in ("status", "next", "approve", "doctor") and not os.path.isdir(a.product):
+    if a.cmd in ("status", "next", "approve", "doctor", "cr-impact", "cr-new", "cr-applied") and not os.path.isdir(a.product):
         sys.exit(f"not a directory: {a.product}")
     if a.cmd == "status":
         return cmd_status(fnd, a.product, a.json)
@@ -1683,6 +1897,13 @@ def main(argv=None):
         if a.gate and a.gate not in fnd.workflow["gates"]:
             sys.exit(f"unknown gate {a.gate}")
         return cmd_approve(fnd, a.product, a.gate, a.cr, a.decision, a.approver, a.statement, a.conditions, a.date)
+    if a.cmd == "cr-impact":
+        print(json.dumps(cmd_cr_impact(fnd, a.product, a.ids, a.artifacts), indent=2))
+        return 0
+    if a.cmd == "cr-new":
+        return cmd_cr_new(fnd, a.product, a.title, a.change, a.reason, a.ids, a.artifacts, a.raised_by)
+    if a.cmd == "cr-applied":
+        return cmd_cr_applied(fnd, a.product, a.cr)
     if a.cmd == "doctor":
         rep = cmd_doctor(fnd, a.product)
         rep.print(a.json)

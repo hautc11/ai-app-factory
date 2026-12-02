@@ -36,7 +36,8 @@ git commit (no push). Never edit fingerprinted artifacts or gate checklist resul
    [--conditions "<c>"]…`. CR: `F approve <p> --cr CR-### --decision <approved|rejected> --approver … --statement …`.
 4. Conditions → `DEC-###` each (category `process`, `source: gate`) + `next_actions` entry.
 5. `F check <p>` → 0 errors. Commit `<slug>: G<n> decision` / `<slug>: CR-### decision`.
-6. Report the recorded decision (quote) and `F next <p>`. Do not start the next phase.
+6. Report the recorded decision (quote) and `F next <p>` (an approved CR is applied by the next `/app-next`;
+   a rejected CR changes nothing). Do not start the next phase.
 
 ## Outputs
 | Path | Contract |

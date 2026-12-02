@@ -32,6 +32,11 @@ sections. Severity: `blocking` (violates a rule, contract or gate item; must be 
 `major` (likely defect or gap; fix or disposition), `minor` (quality). `verdict`: `fail` if any
 blocking, `pass_with_findings` if any major/minor, else `pass`. Cite files and IDs for every finding.
 
+## Light per-task check (P5)
+When the caller gives a task ID and a diff range but no record path, check only that task for blocking
+issues (unspecified behavior, weakened or missing TC tests, independence, offline) and return them in
+your answer. Write nothing in that mode.
+
 ## Never
 Edit any other file, fix findings yourself, approve anything, touch the device, Figma or the network,
 or read git-ignored raw/private evidence. Return: verdict, counts, and the record path.

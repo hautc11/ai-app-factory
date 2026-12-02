@@ -7,7 +7,7 @@ Each product reproduces the reference app's *intended functionality, business lo
 own **visual identity** and **original implementation**, runs **fully offline**, and needs **no
 dedicated backend**.
 
-> **Status:** factory 0.2.0 — products are separate repositories. Start with [`QUICK_START.md`](QUICK_START.md).
+> **Status:** factory 0.2.1 — products are separate repositories. Start with [`QUICK_START.md`](QUICK_START.md).
 
 ## How it works
 - **Factory vs product repositories.** This repository holds the method. Every product is its own git
@@ -15,7 +15,7 @@ dedicated backend**.
   ([`docs/architecture.md`](docs/architecture.md)).
 - **Claude Code is the primary agent.** Factory commands: `/factory-new`, `/factory-update`,
   `/factory-doctor`, `/factory-feedback`. In a product: `/app-next`, `/app-status`, `/app-review`,
-  `/app-approve` and the phase skills ([`docs/command-reference.md`](docs/command-reference.md)).
+  `/app-approve`, `/app-change` and the phase skills ([`docs/command-reference.md`](docs/command-reference.md)).
 - **Phase-based** with **human-approved gates** and **independent reviewer subagents**; every output is a
   version-controlled artifact.
 - Reference apps are observed **through ADB**; static APK analysis only **when authorized**.

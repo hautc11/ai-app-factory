@@ -4,6 +4,7 @@ Manually invoked (`disable-model-invocation: true`) Claude Code skills of a prod
 managed: installed and updated by the factory (`/factory-new`, `/factory-update`); do not edit here.
 Registry: [`phase-skills.yaml`](phase-skills.yaml) (skill → phase, step, outputs, reviewer). Shared
 procedures: [`_shared/phase-protocol.md`](_shared/phase-protocol.md),
+[`_shared/change-procedure.md`](_shared/change-procedure.md),
 [`_shared/gate-procedure.md`](_shared/gate-procedure.md),
 [`_shared/review-procedure.md`](_shared/review-procedure.md).
 
@@ -14,6 +15,7 @@ procedures: [`_shared/phase-protocol.md`](_shared/phase-protocol.md),
 | `/app-status` | Progress, blockers, approvals, next action (read-only) |
 | `/app-review` | Independent review of the current/specified phase; gate prepare / audit / invalidate |
 | `/app-approve` | Records the human's gate or CR decision after validating the gate |
+| `/app-change` | Raises a change request against approved work (traced impact, `pending`); `/app-next` applies it once approved |
 
 ## Phase skills (also callable directly; `/app-next` selects them)
 | Skill | Phase | Reviewer | Ends with |
@@ -25,7 +27,7 @@ procedures: [`_shared/phase-protocol.md`](_shared/phase-protocol.md),
 | `/app-design` | P3 | design-reviewer | G2 prepared |
 | `/app-plan` | P4 step 1 | plan-reviewer | P4 in progress |
 | `/app-test-design` | P4 step 2 | test-design-reviewer | G3 prepared |
-| `/app-implement` | P5 | implementation-reviewer | P5 complete |
+| `/app-implement` | P5, one task per run | implementation-reviewer | task done; last run completes P5 |
 | `/app-verify` | P6 | implementation-reviewer | G4 prepared (P5 + P6) |
 | `/app-release` | P7 | release-reviewer | G5 prepared |
 

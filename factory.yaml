@@ -3,7 +3,7 @@
 # (HEAD by default), so every product records exactly which factory commit it was built from.
 factory:
   name: ai-app-factory
-  version: 0.2.0          # bump on every change to a managed or seeded source (semver: major = layout change)
+  version: 0.2.1          # bump on every change to a managed or seeded source (semver: major = layout change)
   layout: 1               # product repository layout version (see docs/architecture.md)
 
 # managed: factory-owned; copied verbatim; tracked by sha256 in <product>/.factory/manifest.yaml.

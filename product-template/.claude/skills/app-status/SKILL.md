@@ -23,7 +23,8 @@ None. Not a product repository → say so and point to `/factory-new` in the fac
 Read/Glob/Grep, `F status|next|check|preflight`, `git log|status`. No Write/Edit, no commits, no device, no Figma.
 
 ## Steps
-1. `F status <p>`: phase table, gates with approver/date, latest review per skill, open `Q`, open `CR`,
+1. `F status <p>`: phase table, gates with approver/date, latest review per skill, open `Q`, open `CR`
+   (pending = awaiting `/app-approve`; approved = awaiting application by `/app-next`), P5 task progress,
    `next_actions`, factory version/commit.
 2. `F next <p>`: next action and blockers.
 3. `F check <p>`: errors and warnings by code; highlight `APPROVAL`, `STALE`, `LIFECYCLE`, `REVIEW`.

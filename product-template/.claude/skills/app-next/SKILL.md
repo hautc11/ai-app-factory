@@ -26,20 +26,20 @@ The union of the phase skills' tools (frontmatter), because it executes them; ea
 own **Allowed tools** section still restricts what may be done in that step. No push, no approval.
 
 ## Steps
-1. `F next <p> --json` → `{action, skill, phase, reason, blockers}`. Report `reason` in one line.
+1. `F next <p> --json` → `{action, skill, phase, task, cr, reason, blockers}`. Report `reason` in one line.
 2. By `action`:
    | action | Do |
    |---|---|
-   | `run_skill` | go to step 3 with `skill` |
-   | `review` | run `.claude/skills/_shared/review-procedure.md` for `skill`, then stop and report |
-   | `prepare_gate` | follow `.claude/skills/_shared/gate-procedure.md` §Prepare for the named gate, then stop |
+   | `run_skill` | go to step 3 with `skill` (and `task`, for `/app-implement`) |
+   | `apply_cr` | apply the approved `cr`: `.claude/skills/_shared/change-procedure.md` §Apply, then stop |
+   | `invalidate` | `/app-review` invalidate procedure (mark stale), then stop |
    | `human_decision` | stop: name the pending gate/CR and the command (`/app-approve G<n> …`); do nothing else |
    | `blocked` | stop: list `blockers` verbatim (e.g. open `Q`, rejected gate needing rework instructions, stale gates) and what the human must do |
    | `done` | stop: all phases approved |
 3. Read `.claude/skills/<skill>/SKILL.md` and `.claude/skills/_shared/phase-protocol.md` completely, then
    execute that skill from its step 1 (including its preflight with `--skill <skill>`), exactly as if
-   the human had invoked `/<skill>`. Arguments the skill needs (e.g. `/app-release <versionName>`) are
-   asked for, not guessed.
+   the human had invoked `/<skill>`; for `/app-implement` pass `task` (one task per run). Arguments the
+   skill needs (e.g. `/app-release <versionName>`) are asked for, not guessed.
 4. With `--dry-run`: report steps 1–2 and the selected skill's prerequisites; execute nothing.
 5. When the executed skill stops, stop too. Report what it reported and `F next <p>` for the following step.
 
