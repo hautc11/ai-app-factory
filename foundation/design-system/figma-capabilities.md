@@ -62,5 +62,5 @@ but not exercised (reason given). **Unsupported** = shown not to work.
 | Prototype playback | Manually in presentation mode during P3 |
 
 ## Sandbox state
-Test nodes are under page `_Bridge Sandbox` (section `Bridge Capability Test`, node `154:15165`). Remove that page
-from the file once the test is no longer needed; nothing else was changed.
+The `_Bridge Sandbox` page (21 test nodes) was deleted from the file on 2026-12-02 after the test; the file is back
+to its original single `UI` page.
