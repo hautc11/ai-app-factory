@@ -1,35 +1,60 @@
-# Gradle files
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# Claude Code local-only
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+local.properties
+google-services.json
+*.pem
+*.p12
+
+# Android / Gradle build output
 .gradle/
 build/
-.kotlin/
-
-# Local configuration file (sdk path, etc)
-local.properties
-
-# Log/OS Files
-*.log
-
-# Android Studio generated files and folders
 captures/
 .externalNativeBuild/
 .cxx/
-*.aab
 *.apk
+*.aab
+*.ap_
+*.dex
 output-metadata.json
 
-# IntelliJ
-*.iml
-.idea/
+# Reference-app material (never versioned: third-party IP)
+products/*/reference/raw/
+products/*/reference/apk/
+products/*/reference/decompiled/
+**/*.apks
+**/*.xapk
+
+# Large raw captures (keep curated/redacted copies only)
+products/*/reference/recordings/*.mp4
+
+# Tooling scratch
+tools/**/out/
+tmp/
+*.log
+node_modules/
+__pycache__/
+
+# Merged from GitHub Android template
+.kotlin/
 misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
-
-# Keystore files
-*.jks
-*.keystore
-
-# Google Services (e.g. APIs or Firebase)
-google-services.json
-
-# Android Profiling
 *.hprof
