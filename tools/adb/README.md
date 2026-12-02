@@ -2,7 +2,7 @@
 
 Requires Android SDK `platform-tools` on `PATH` and a device/emulator with USB debugging enabled.
 
-Common commands (to be wrapped in scripts later; outputs go to `products/<slug>/reference/raw/`):
+Common commands (to be wrapped in scripts later; outputs go to `products/<slug>/reference-app/raw/`):
 ```bash
 adb devices -l                                        # list devices
 adb -s <serial> shell pm list packages | grep <name>  # find package

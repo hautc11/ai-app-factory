@@ -1,22 +1,21 @@
-# Rule: Independent visual identity and implementation
+# Independent implementation and design
 
-Products must match the reference app's **intended functionality, business logic and UX flows**,
-but must be **independently designed and implemented**.
+Goal: equivalent **intended functionality, business logic and UX**; distinct **identity and implementation**.
 
-Allowed to carry over (as re-expressed specifications):
-- features, user goals, business rules, calculations, validations, state machines;
-- information architecture and flow structure (what steps exist and why);
-- general UX patterns common to the platform.
+## Implementation independence
+Without written authorization from the rights holder (recorded in `00-intake/authorization.md`), never
+copy into a product:
+- reference source or decompiled code, or its structure transliterated;
+- resources, strings, assets, data sets, fonts, sounds, animations from the reference app;
+- the reference's brand names, logos, trademarks or package name.
+Third-party code and assets are used only under licenses compatible with distribution, listed in
+`07-release/licenses.md`.
 
-Never carry over:
-- source code, decompiled code, or code structure copied from the reference;
-- icons, illustrations, images, sounds, fonts not licensed for us, animations;
-- brand names, logos, product name, trademarked terms, distinctive copy text;
-- color palette, typography pairing, or pixel layouts reproduced to look the same;
-- proprietary data sets or content bundled in the reference app.
+## Design independence
+- Preserve: features, rules, flows, information architecture, interaction intent, accessibility.
+- Make distinct: product name, logo, app icon, color palette, typography, iconography, illustration,
+  motion, UI copy and visual layout.
+- Design (P3) starts from the spec and a new brand brief, never by tracing reference screenshots.
+- Common platform patterns (Material components, standard navigation) are allowed.
 
-Process safeguards:
-- Specs (P2) describe *behavior*, not appearance. Design (P3) starts from the spec and a new brand brief,
-  not from reference screenshots.
-- Gate G2 and G4 include an explicit independence review
-  (`foundation/standards/independence-standard.md`).
+Verification checklist: `foundation/standards/independence-standard.md` (G2, G4).

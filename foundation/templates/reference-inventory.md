@@ -6,12 +6,23 @@ updated: YYYY-MM-DD
 ---
 # Reference inventory
 
-| Screen ID | Purpose (own words) | Entry points | States captured | Evidence |
-|---|---|---|---|---|
-| S-001 | | | default / empty / error | `screens/S-001_default.png` |
+## Screens
+| ID | Purpose (own words) | Entry points | States | Basis | Evidence |
+|---|---|---|---|---|---|
+| S-001 | | | default / empty / error | Observed | OBS-001 |
 
-## Navigation map
-(Mermaid or list of `S-### → S-###` transitions with triggers.)
+## Evidence index
+| ID | Type (screenshot / UI dump / recording / note) | File | Captured (device, app version, date) |
+|---|---|---|---|
+| OBS-001 | screenshot | `evidence/OBS-001_home.png` | |
 
-## Open questions
-- 
+## Navigation
+`S-### → S-###` transitions with trigger and basis.
+
+## Observed behaviors
+| Behavior | Basis | Support (OBS / reasoning / Q) |
+|---|---|---|
+
+## Self-review
+| Criterion | Result | Note |
+|---|---|---|

@@ -15,6 +15,14 @@ updated: YYYY-MM-DD
 | Check | Result (pass/fail/n.a.) | Evidence / note |
 |---|---|---|
 
+## Self-review
+| Criterion | Result | Note |
+|---|---|---|
+| Phase exit criteria met | | |
+| Basis labels and IDs complete | | |
+| Traceability links complete | | |
+| No unapproved changes to approved artifacts | | |
+
 ## Risks & open issues
 - 
 

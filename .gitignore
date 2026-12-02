@@ -1,4 +1,4 @@
-# OS / editors
+# ── OS / IDE ──────────────────────────────────────────────
 .DS_Store
 Thumbs.db
 .idea/
@@ -6,55 +6,53 @@ Thumbs.db
 *.iml
 *.swp
 
-# Claude Code local-only
+# ── Claude Code (local only) ──────────────────────────────
 .claude/settings.local.json
 CLAUDE.local.md
 
-# Secrets
+# ── Android / Gradle / Kotlin ─────────────────────────────
+.gradle/
+.kotlin/
+**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+output-metadata.json
+misc.xml
+deploymentTargetDropDown.xml
+render.experimental.xml
+
+# ── Build artifacts ───────────────────────────────────────
+*.apk
+*.aab
+*.apks
+*.xapk
+*.ap_
+*.dex
+
+# ── Secrets & signing ─────────────────────────────────────
 .env
 .env.*
 !.env.example
-*.keystore
 *.jks
+*.keystore
 keystore.properties
 signing.properties
-local.properties
 google-services.json
 *.pem
 *.p12
 
-# Android / Gradle build output
-.gradle/
-build/
-captures/
-.externalNativeBuild/
-.cxx/
-*.apk
-*.aab
-*.ap_
-*.dex
-output-metadata.json
+# ── Reference-app material (third-party IP / personal data) ─
+**/reference-app/raw/
+**/reference-app/apk/
+**/decompiled/
+**/private-evidence/
 
-# Reference-app material (never versioned: third-party IP)
-products/*/reference/raw/
-products/*/reference/apk/
-products/*/reference/decompiled/
-**/*.apks
-**/*.xapk
-
-# Large raw captures (keep curated/redacted copies only)
-products/*/reference/recordings/*.mp4
-
-# Tooling scratch
+# ── Tooling scratch ───────────────────────────────────────
 tools/**/out/
 tmp/
 *.log
 node_modules/
 __pycache__/
-
-# Merged from GitHub Android template
-.kotlin/
-misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
-*.hprof

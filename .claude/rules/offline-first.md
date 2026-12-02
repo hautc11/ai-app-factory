@@ -1,9 +1,10 @@
-# Rule: Offline-first, no dedicated backend
+# Offline-first development
 
-- All core functionality must work with no network connection.
-- Persistence is on-device (Room/SQLite, DataStore, files). No dedicated server is built or assumed.
-- Features of the reference app that depend on its backend must be resolved in P2 as one of:
-  local re-implementation, on-device import/export, optional third-party/public service with graceful
-  offline degradation, or explicit descoping — each recorded in the functional spec and approved at G1.
-- No analytics, ads or tracking SDKs unless explicitly approved at G3.
-- The `INTERNET` permission is omitted unless a G3-approved feature requires it.
+- All in-scope functionality works without a network connection; persistence is on-device
+  (Room/SQLite, DataStore, app files). No dedicated backend is built or assumed.
+- Do not add an **external service dependency** — network API, cloud service, remote config, analytics,
+  ads, crash reporting, network-backed SDK, or the `INTERNET` permission — unless it is explicitly
+  approved: recorded as an `ADR` approved at G3, or later through an approved `CR`.
+- Any approved online feature degrades gracefully offline and is optional for core use.
+- Reference features that depend on a backend are resolved in the spec (P2) as: local implementation,
+  on-device import/export, approved optional service, or descoped.

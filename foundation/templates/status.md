@@ -15,5 +15,13 @@ updated: YYYY-MM-DD
 | G4 | — | | | |
 | G5 | — | | | |
 
-## Open questions
+## Done in current phase
 - 
+
+## Next actions (handoff)
+- 
+
+## Open questions
+| ID | Question | Raised in | Owner |
+|---|---|---|---|
+| Q-001 | | P1 | |

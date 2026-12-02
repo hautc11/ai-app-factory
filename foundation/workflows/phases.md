@@ -1,62 +1,31 @@
 # Phase-based workflow
 
-Every product moves through these phases in order. Artifacts go to `products/<slug>/<phase-dir>/`.
-Gates are defined in `../quality-gates/gates.md`.
+Phases run in order. Paths are relative to `products/<slug>/`. Every phase also reads `STATUS.md`,
+`decisions.md` and `traceability.md`, and ends with self-review, commit and a `STATUS.md` update.
+Gates: `../quality-gates/gates.md`. Rules: `.claude/rules/` (map: `../standards/rule-application.md`).
 
-| Phase | Dir | Goal | Key exit artifacts | Gate |
-|---|---|---|---|---|
-| **P0 Intake & authorization** | `00-intake/` | Identify reference app, device, scope, permissions | `product-brief.md`, `authorization.md`, `STATUS.md` | **G0** |
-| **P1 Reference discovery** | `01-discovery/` | Observe the reference app via ADB | `reference-inventory.md`, `screens/`, `flows.md`, `observations.md` | — |
-| **P2 Functional specification** | `02-spec/` | Behavior-only spec: features, rules, data, UX flows, offline strategy | `functional-spec.md`, `data-model.md`, `ux-flows.md`, `offline-strategy.md` | **G1** |
-| **P3 Product design** | `03-design/` | Independent brand, design system, screens in Figma | `brand-brief.md`, `tokens/`, `figma.md`, `screens/` exports | **G2** |
-| **P4 Architecture & plan** | `04-architecture/` | Technical architecture and delivery plan | `architecture.md`, `adr/`, `backlog.md` | **G3** |
-| **P5 Implementation** | `app/` + `05-implementation/` | Build the Android app | source in `app/`, `progress.md` | — |
-| **P6 Verification** | `06-verification/` | Tests, spec parity, independence, offline checks | `test-report.md`, `parity-matrix.md`, `independence-review.md` | **G4** |
-| **P7 Release preparation** | `07-release/` | Signed build, store listing, licenses | `release-notes.md`, `licenses.md`, `store-listing.md` | **G5** |
+| Phase | Required inputs | Outputs | Gate |
+|---|---|---|---|
+| **P0 Intake & authorization** | Human request (reference package, device) | `00-intake/product-brief.md`, `00-intake/authorization.md`, `STATUS.md`, `decisions.md`, `traceability.md` | **G0** |
+| **P1 Reference discovery** | G0; P0 outputs | `01-discovery/reference-inventory.md`, `01-discovery/evidence/` (`OBS-###`), `01-discovery/flows.md` | — |
+| **P2 Functional specification** | P1 outputs | `02-spec/functional-spec.md` (`F`,`BR`,`FL`,`E`,`NFR`), `02-spec/offline-strategy.md` | **G1** |
+| **P3 Product design** | G1; spec | `03-design/brand-brief.md`, `03-design/tokens/tokens.json`, `03-design/figma.md`, `03-design/screens/` | **G2** |
+| **P4 Architecture, plan & tests** | G2; spec, design | `04-architecture/architecture.md`, `04-architecture/adr/`, `04-architecture/backlog.md` (`T`), `04-architecture/test-plan.md` (`TC`) | **G3** |
+| **P5 Implementation** | G3; all approved artifacts | `app/` (tests first per `TC`), `05-implementation/progress.md` | — |
+| **P6 Verification** | P5 outputs; test plan | `06-verification/test-report.md`, `06-verification/independence-review.md`, updated `traceability.md` | **G4** |
+| **P7 Release preparation** | G4 | `07-release/release-notes.md`, `07-release/licenses.md`, `07-release/store-listing.md` | **G5** |
 
-## Phase details
-
-### P0 Intake & authorization
-- Entry: human request naming the reference app (package) and device.
-- Do: scaffold product folder; confirm device via `adb devices`; capture package version;
-  record scope and whether static analysis is authorized (default: **not** authorized).
-- Exit: G0 approved.
-
-### P1 Reference discovery
-- Entry: G0 approved.
-- Do: dynamic exploration via ADB; screenshot every distinct screen/state; dump UI hierarchy;
-  map navigation; record validations, empty/error states, settings. Static analysis only if authorized.
-- Exit: inventory covers every reachable screen; open questions listed.
-
-### P2 Functional specification
-- Entry: P1 artifacts complete.
-- Do: write behavior in own words — features, business rules, calculations, data entities,
-  UX flows; decide offline strategy for any backend-dependent feature; list descopes.
-- Exit: G1 approved.
-
-### P3 Product design
-- Entry: G1 approved.
-- Do: brand brief with new name/identity; tokens in repo; Figma file via Figma Bridge MCP;
-  design all spec'd screens/states from the spec (not from reference screenshots).
-- Exit: G2 approved (includes independence review).
-
-### P4 Architecture & plan
-- Entry: G2 approved.
-- Do: architecture per `../standards/android-engineering.md`; ADRs; backlog mapped to spec IDs.
-- Exit: G3 approved.
-
-### P5 Implementation
-- Entry: G3 approved.
-- Do: implement backlog in `app/`; every feature traces to a spec ID; keep `progress.md` current.
-- Exit: backlog complete, builds green.
-
-### P6 Verification
-- Entry: P5 complete.
-- Do: unit/UI tests; parity matrix spec ID → evidence; airplane-mode run; independence review of
-  code, assets and strings.
-- Exit: G4 approved.
-
-### P7 Release preparation
-- Entry: G4 approved.
-- Do: release build config, third-party license list, store assets with the new identity.
-- Exit: G5 approved.
+## Exit criteria
+- **P0** — device reachable via `adb devices`; package version captured; scope and static-analysis
+  authorization explicitly stated (default: not authorized).
+- **P1** — every reachable screen and state has an `S-###` with `OBS-###` evidence; unknowns are `Q-###`.
+- **P2** — every spec item has a basis label and links to `S`/`OBS`; backend dependencies resolved in
+  the offline strategy; descopes listed.
+- **P3** — every spec'd screen/state designed from the spec; repo tokens match Figma; independence and
+  accessibility checklists pass.
+- **P4** — architecture meets `../standards/android-engineering.md`; every external dependency has an ADR;
+  every in-scope `F`/`BR`/`FL` has ≥1 `T` and ≥1 `TC` with expected results.
+- **P5** — all `T` done; each has passing tests for its `TC`; build and lint green.
+- **P6** — all `TC` executed with results; airplane-mode run passes; independence review done;
+  traceability matrix complete; approved artifacts changed only via approved `CR`.
+- **P7** — reproducible release build; licenses complete; store assets use the new identity only.

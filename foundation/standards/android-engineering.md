@@ -5,7 +5,5 @@
 - Persistence: Room (relational), DataStore (preferences), app-private files. No remote backend.
 - DI: Hilt or manual DI (decide via ADR).
 - Build: Gradle Kotlin DSL, version catalog, JDK 17, `minSdk` set per product brief.
-- Quality: ktlint/detekt, unit tests for domain rules (each `BR-###` has a test), Compose UI tests
-  for critical flows, Android Lint clean on release.
-- Offline: no `INTERNET` permission by default; backup/export via local files or SAF.
-- Privacy: no analytics/ads/tracking SDKs without G3 approval.
+- Quality: ktlint/detekt, Android Lint clean on release; tests per `.claude/rules/testing.md`.
+- Offline and dependencies: `.claude/rules/offline-first.md`; backup/export via local files or SAF.

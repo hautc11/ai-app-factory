@@ -11,6 +11,7 @@ updated: YYYY-MM-DD
 - Version (versionName / versionCode):
 - Device / emulator serial:
 - Android version of device:
+- Dedicated test accounts / data:
 
 ## Goal
 What problem the product solves for which users (own words).

@@ -1,8 +1,8 @@
 # Artifact conventions
 
-- Location: `products/<slug>/<NN-phase>/...` (see `../templates/product-layout.md`).
-- Product slug: lowercase kebab-case, the **new** product name (never the reference brand).
-- Every Markdown artifact starts with a header block:
+- Location and layout: `../templates/product-layout.md`. Product slug: lowercase kebab-case of the
+  **new** product name (never the reference brand).
+- Every Markdown artifact starts with:
   ```
   ---
   product: <slug>
@@ -11,7 +11,7 @@
   updated: YYYY-MM-DD
   ---
   ```
-- IDs for traceability: features `F-###`, business rules `BR-###`, screens `S-###`,
-  flows `FL-###`, data entities `E-###`, decisions `ADR-###`. IDs never get reused.
-- Screenshots: `S-###_<state>.png`, curated and redacted; raw captures stay git-ignored.
-- Commit messages: `<slug>: P<n> <summary>`; gate files: `<slug>: G<n> prepared` / `G<n> decision`.
+- IDs: `.claude/rules/traceability.md`. Basis labels: `.claude/rules/evidence.md`.
+- Evidence files: `OBS-###_<short-desc>.<ext>` (curated, redacted), indexed in the inventory.
+- Screen exports: `S-###_<state>.png`.
+- Commits: `<slug>: P<n> <summary>`; gates `<slug>: G<n> prepared|decision`; changes `<slug>: CR-### <summary>`.

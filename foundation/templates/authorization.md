@@ -13,6 +13,7 @@ updated: YYYY-MM-DD
 | APK extraction from device | YES / NO | |
 | Manifest / resource inspection (apktool, aapt) | YES / NO | |
 | Decompilation (jadx) | YES / NO | |
+| Reuse of reference code, branding or assets (rights-holder authorization only) | YES / NO | |
 
 - Purpose:
 - Legal / contractual basis (e.g. own app, written permission, interoperability):

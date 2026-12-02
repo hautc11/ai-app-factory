@@ -7,10 +7,10 @@ build-tools/cmdline-tools.
 
 ```bash
 adb -s <serial> shell pm path <pkg>                   # locate APK(s) on device
-adb -s <serial> pull <path> products/<slug>/reference/apk/
-apktool d <apk> -o products/<slug>/reference/decompiled/apktool
-jadx -d products/<slug>/reference/decompiled/jadx <apk>
+adb -s <serial> pull <path> products/<slug>/reference-app/apk/
+apktool d <apk> -o products/<slug>/reference-app/decompiled/apktool
+jadx -d products/<slug>/reference-app/decompiled/jadx <apk>
 ```
 - All outputs stay in git-ignored folders.
-- Commit only findings written in your own words (e.g. into `01-discovery/observations.md`).
+- Commit only findings written in your own words as `OBS-###` notes in `01-discovery/evidence/`.
 - Never copy code/resources into a product.

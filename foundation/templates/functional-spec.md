@@ -6,31 +6,34 @@ updated: YYYY-MM-DD
 ---
 # Functional specification
 
-> Behavior only. No reference brand names, copy, colors or layouts.
+> Behavior only. No reference brand names, copy, colors or layouts. Every item has a basis label.
 
 ## Features
-| ID | Feature | User goal | Screens | Priority |
-|---|---|---|---|---|
-| F-001 | | | S-001 | must |
+| ID | Feature | User goal | Screens | Basis | Source | Priority |
+|---|---|---|---|---|---|---|
+| F-001 | | | S-001 | Observed | OBS-001 | must |
 
 ## Business rules
-| ID | Rule | Applies to | Example / edge cases |
-|---|---|---|---|
-| BR-001 | | F-001 | |
+| ID | Rule | Applies to | Examples / edge cases | Basis | Source |
+|---|---|---|---|---|---|
+| BR-001 | | F-001 | | Inferred | OBS-002: reasoning |
+
+## UX flows
+| ID | Flow | Steps (S-###) | Error / empty handling | Basis | Source |
+|---|---|---|---|---|---|
 
 ## Data entities
 | ID | Entity | Fields (type, constraints) | Persistence |
 |---|---|---|---|
-| E-001 | | | Room |
 
-## UX flows
-| ID | Flow | Steps | Error / empty handling |
-|---|---|---|---|
-| FL-001 | | | |
+## Non-functional requirements
+| ID | Requirement (offline, performance, accessibility, privacy) |
+|---|---|
 
-## Offline strategy
-| Reference capability needing network | Decision (local / import-export / optional service / descoped) | Rationale |
+## Unknowns and descopes
+| Q / item | Resolution (decision / CR / descoped) |
+|---|---|
+
+## Self-review
+| Criterion | Result | Note |
 |---|---|---|
-
-## Descoped items
-- 

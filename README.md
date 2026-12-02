@@ -3,51 +3,64 @@
 A reusable, agent-driven repository for building **independent Android offline applications** from
 **reference applications** installed on Android emulators or physical devices.
 
-Each product reproduces the reference app's *intended functionality, business logic and UX* but has its
+Each product reproduces the reference app's *intended functionality, business logic and UX* with its
 own **visual identity** and **original implementation**, runs **fully offline**, and needs **no
 dedicated backend**.
 
-> Status: **foundation only.** No product and no automation framework has been implemented yet.
+> **Status:** foundation only — no product and no automation framework implemented yet.
 
-## Principles
-- **Claude Code is the primary agent** (`CLAUDE.md`, `.claude/`).
-- **Phase-based workflow** with **human-approved quality gates** (`foundation/workflows`, `foundation/quality-gates`).
-- **Reference apps observed through ADB**; static APK analysis **only when authorized**.
-- **Independent design & code** — behavior parity, never asset/code copying.
-- **Design in Figma Free** via **Figma Bridge MCP**; tokens versioned in the repo.
-- **All phase outputs are version-controlled artifacts** under `products/<product>/`.
+## How it works
+- **Claude Code is the primary agent.** Always-on instructions: [`CLAUDE.md`](CLAUDE.md);
+  modular rules: [`.claude/rules/`](.claude/rules); how they apply:
+  [`rule-application.md`](foundation/standards/rule-application.md).
+- **Phase-based** with **human-approved gates**; every output is a **version-controlled artifact**.
+- Reference apps are observed **through ADB**; static APK analysis only **when authorized**.
+- Design in **Figma Free** via **Figma Bridge MCP**; tokens are versioned in the repo.
 
-## Phases (summary)
+## Phases
 | Phase | Name | Gate |
 |---|---|---|
 | P0 | Intake & authorization | G0 |
 | P1 | Reference discovery (ADB) | — |
 | P2 | Functional specification | G1 |
 | P3 | Product design (Figma) | G2 |
-| P4 | Architecture & technical plan | G3 |
-| P5 | Implementation | — |
-| P6 | Verification (parity + independence) | G4 |
+| P4 | Architecture, plan & test cases | G3 |
+| P5 | Implementation (tests first) | — |
+| P6 | Verification | G4 |
 | P7 | Release preparation | G5 |
 
-Details: [`foundation/workflows/phases.md`](foundation/workflows/phases.md).
+Inputs, outputs and exit criteria: [`foundation/workflows/phases.md`](foundation/workflows/phases.md).
 
 ## Structure
 ```
-.claude/            rules, skills, agents for Claude Code
-foundation/
-  workflows/        phase definitions
-  standards/        engineering, artifact, independence standards
-  templates/        phase artifact templates
-  quality-gates/    gate definitions & checklists
-  design-system/    token schema, Figma conventions
-  android-starter/  starter project spec (not yet built)
-tools/
-  adb/              reference-app observation helpers
-  apk-analysis/     authorized-only static analysis helpers
-  figma/            Figma Bridge MCP usage & conventions
-  validation/       artifact & gate validation helpers
-products/           one folder per product
+ai-app-factory/
+├── CLAUDE.md                  Always-on agent instructions (13 principles)
+├── README.md
+├── .gitignore
+│
+├── .claude/                   ── Claude Code configuration
+│   ├── rules/                 One file per principle (evidence, spec-driven, testing, …)
+│   ├── skills/                Reusable phase skills (planned)
+│   └── agents/                Sub-agent definitions (planned)
+│
+├── foundation/                ── Reusable method, shared by all products
+│   ├── workflows/             Phase inputs, outputs, exit criteria
+│   ├── standards/             Engineering, artifacts, independence, rule map
+│   ├── templates/             Templates for every product artifact
+│   ├── quality-gates/         Gate G0–G5 definitions
+│   ├── design-system/         Token schema, Figma conventions
+│   └── android-starter/       Starter project spec (not built yet)
+│
+├── tools/                     ── Helpers used by the agent
+│   ├── adb/                   Observe reference apps on devices
+│   ├── apk-analysis/          Static analysis — authorized only
+│   ├── figma/                 Figma Bridge MCP usage
+│   └── validation/            Artifact & gate checks (planned)
+│
+└── products/                  ── One folder per product
+    └── <slug>/                STATUS, phase folders 00–07, gates/, changes/, app/
 ```
+Full product layout: [`foundation/templates/product-layout.md`](foundation/templates/product-layout.md).
 
 ## Prerequisites
 | Tool | Purpose |
@@ -55,12 +68,12 @@ products/           one folder per product
 | Claude Code | Primary agent |
 | Android SDK (platform-tools, build-tools, cmdline-tools, emulator) | ADB access, builds |
 | JDK 17+ | Gradle / Android builds |
-| An emulator (AVD) or physical device with USB debugging | Hosts the reference app |
-| Figma desktop app (Free plan) + Figma Bridge MCP (`figma-console`) | Design |
+| Emulator (AVD) or physical test device with USB debugging | Hosts the reference app |
+| Figma desktop (Free) + Figma Bridge MCP (`figma-console`) | Design |
 | apktool / jadx (optional) | Authorized static analysis only |
-| git + access to the remote | Artifact versioning |
+| git + SSH access to the remote | Artifact versioning |
 
 ## Getting started
 1. Open this folder in Claude Code.
 2. Ask: *"Start a new product from reference app `<package>` on device `<serial>`."*
-3. Claude creates `products/<slug>/`, runs Phase 0 and prepares Gate G0 for your approval.
+3. Claude scaffolds `products/<slug>/`, runs P0 and prepares Gate G0 for your approval.

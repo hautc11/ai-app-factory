@@ -1,9 +1,11 @@
-# Rule: Phase-based workflow
+# Phase isolation
 
-- The phases, entry criteria and exit criteria in `foundation/workflows/phases.md` are binding.
-- Before acting on a product, read `products/<product>/STATUS.md` to determine the current phase.
-- Only produce artifacts belonging to the current phase. If work from a later phase is requested,
-  stop and ask the human whether to advance (which requires the intermediate gate).
-- A phase is complete only when all its exit artifacts exist, are committed, and — where a gate
-  applies — the gate file records `Decision: APPROVED` by a named human.
-- Rework after a gate rejection stays in the same phase; update `STATUS.md` accordingly.
+Phases, their required inputs and outputs are defined in `foundation/workflows/phases.md`.
+
+- Work in exactly one phase at a time — the one in `products/<slug>/STATUS.md`.
+- At phase start, read every required input artifact listed for that phase and confirm its gate is
+  approved. If an input is missing or unapproved, stop and report; do not reconstruct it from memory.
+- Produce only that phase's documented outputs, in their defined locations and templates.
+- A phase ends when all outputs exist, pass self-review (`self-review.md`), are committed, and — where
+  a gate applies — the gate is approved (`quality-gates.md`).
+- Work requested from a later phase is deferred and noted in `STATUS.md`, not done early.
