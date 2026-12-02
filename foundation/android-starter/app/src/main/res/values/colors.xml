@@ -1,0 +1,5 @@
+<resources>
+    <!-- Launch window / icon colors. Keep in sync with the theme surface roles (init_project.py rewrites them). -->
+    <color name="window_background">#F8F9FF</color><!-- starter:surface-light -->
+    <color name="ic_launcher_background">#305CAE</color><!-- starter:primary-light -->
+</resources>

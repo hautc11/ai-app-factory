@@ -1,0 +1,24 @@
+dark  primary                  token #B7C4FF  device #B7C4FF  Δmax 0
+dark  onPrimary                token #002F67  device #002F67  Δmax 0
+dark  primaryContainer         token #004491  device #004491  Δmax 0
+dark  secondary                token #B6C8E1  device #B6C8E1  Δmax 0
+dark  secondaryContainer       token #37485D  device #37485D  Δmax 0
+dark  tertiary                 token #FFB599  device #FFB599  Δmax 0
+dark  tertiaryContainer        token #812807  device #812807  Δmax 0
+dark  error                    token #FFB4A8  device #FFB4A8  Δmax 0
+dark  errorContainer           token #930014  device #930014  Δmax 0
+dark  success                  token #88D7A3  device #88D7A3  Δmax 0
+dark  warning                  token #FEB960  device #FEB960  Δmax 0
+dark  info                     token #ABC7FF  device #ABC7FF  Δmax 0
+dark  surface                  token #121319  device #121319  Δmax 0
+dark  surfaceContainerLow      token #1A1B21  device #1A1B21  Δmax 0
+dark  surfaceContainer         token #1E1F25  device #1E1F25  Δmax 0
+dark  surfaceContainerHigh     token #292A2F  device #292A2F  Δmax 0
+dark  surfaceContainerHighest  token #34343A  device #34343A  Δmax 0
+dark  onSurface                token #E1E2EA  device #E1E2EA  Δmax 0
+dark  onSurfaceVariant         token #C3C6D6  device #C3C6D6  Δmax 0
+dark  outline                  token #8E90A0  device #8E90A0  Δmax 0
+dark  outlineVariant           token #444654  device #444654  Δmax 0
+dark  inverseSurface           token #E1E2EA  device #E1E2EA  Δmax 0
+dark  inversePrimary           token #305CAE  device #305CAE  Δmax 0
+dark: 23 swatches, max channel delta 0

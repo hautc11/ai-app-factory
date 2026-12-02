@@ -1,9 +1,10 @@
 # Design-to-Compose mapping
 
 Generated theme: `dstokens.py kotlin --theme <id|path> --package <pkg>` → one Kotlin file (reference output:
-`tokens/build/kotlin/FactoryDefaultTheme.kt`). The generator output is **not compile-verified in this repo yet**.
-It will be verified when the Android starter (`foundation/android-starter/`) gets its first build. Fonts are passed in
-as bundled `FontFamily` objects (offline-first).
+`tokens/build/kotlin/FactoryDefaultTheme.kt`). The generator output is **compile-verified** (2026-12-02) by the Android
+starter: `foundation/android-starter/` builds and runs it unchanged for `factory-default` and `sample-alt`
+(`foundation/android-starter/verification/report.md`, closes DS gap G-1). Fonts are passed in as bundled `FontFamily`
+objects (offline-first). The reference wrappers are in `foundation/android-starter/app/.../designsystem/component/`.
 
 ## Tokens → Compose
 | Design token | Compose | Generated as |

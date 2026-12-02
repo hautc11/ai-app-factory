@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">AIF Starter</string><!-- starter:app-name -->
+
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_showcase">Components</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="tasks_title">Tasks</string>
+    <string name="tasks_new_label">New task</string>
+    <string name="tasks_new_supporting">Saved on this device only</string>
+    <string name="tasks_add">Add</string>
+    <string name="tasks_empty_title">Nothing here yet</string>
+    <string name="tasks_empty_body">Add a task above. It stays on this device, even offline.</string>
+    <string name="tasks_error_title">Tasks could not be loaded</string>
+    <string name="tasks_retry">Try again</string>
+    <string name="tasks_delete">Delete task</string>
+    <string name="tasks_deleted">Task deleted</string>
+    <string name="tasks_save_failed">Could not save. Your change was not stored.</string>
+    <string name="tasks_error_blank">Enter a title</string>
+    <string name="tasks_error_too_long">Use at most %1$d characters</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="settings_theme_system">Follow system</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="showcase_title">Components</string>
+</resources>

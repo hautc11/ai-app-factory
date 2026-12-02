@@ -1,0 +1,24 @@
+light primary                  token #305CAE  device #305CAE  Δmax 0
+light onPrimary                token #FFFFFF  device #FFFFFF  Δmax 0
+light primaryContainer         token #DCE1FF  device #DCE1FF  Δmax 0
+light secondary                token #4F6075  device #4F6075  Δmax 0
+light secondaryContainer       token #D2E4FD  device #D2E4FD  Δmax 0
+light tertiary                 token #9F411F  device #9F411F  Δmax 0
+light tertiaryContainer        token #FFDBCD  device #FFDBCD  Δmax 0
+light error                    token #B52527  device #B52527  Δmax 0
+light errorContainer           token #FFDAD4  device #FFDAD4  Δmax 0
+light success                  token #196C3F  device #196C3F  Δmax 0
+light warning                  token #855400  device #855400  Δmax 0
+light info                     token #1F60A4  device #1F60A4  Δmax 0
+light surface                  token #F8F9FF  device #F8F9FF  Δmax 0
+light surfaceContainerLow      token #F2F3FB  device #F2F3FB  Δmax 0
+light surfaceContainer         token #ECEDF5  device #ECEDF5  Δmax 0
+light surfaceContainerHigh     token #E7E8EF  device #E7E8EF  Δmax 0
+light surfaceContainerHighest  token #E1E2EA  device #E1E2EA  Δmax 0
+light onSurface                token #1A1B21  device #1A1B21  Δmax 0
+light onSurfaceVariant         token #444654  device #444654  Δmax 0
+light outline                  token #747686  device #747686  Δmax 0
+light outlineVariant           token #C3C6D6  device #C3C6D6  Δmax 0
+light inverseSurface           token #2F3036  device #2F3036  Δmax 0
+light inversePrimary           token #B7C4FF  device #B7C4FF  Δmax 0
+light: 23 swatches, max channel delta 0
