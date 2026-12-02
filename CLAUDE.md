@@ -20,6 +20,7 @@ emulator or device, with a **distinct visual identity and original implementatio
 13. **No silent target changes** — never alter approved specs or expected results to pass tests. → `spec-driven.md`
 
 Reference-app access (ADB, authorized static analysis): `reference-access.md`.
+Figma: use only the **Figma Desktop Bridge** (`figma-console` MCP), never the official Figma MCP → `tools/figma/README.md`.
 How each rule applies per phase: `foundation/standards/rule-application.md`.
 
 ## Every session

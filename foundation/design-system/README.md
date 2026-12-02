@@ -2,7 +2,8 @@
 
 Each product gets its **own** visual identity. This folder holds the shared *method*, not a shared brand.
 
-Bridge capabilities and limits (tested): [`figma-capabilities.md`](figma-capabilities.md).
+Integration: **Figma Desktop Bridge only** (not the official Figma MCP), see `tools/figma/README.md`.
+Tested capabilities and limits: [`figma-capabilities.md`](figma-capabilities.md).
 
 ## Source of truth
 - Tokens are versioned in the repo: `products/<slug>/03-design/tokens.json`, validated by
@@ -15,7 +16,7 @@ Bridge capabilities and limits (tested): [`figma-capabilities.md`](figma-capabil
   Foundations / Components / Screens.
 - No published team libraries → components live in the product file itself.
 - Variables have limited modes → light/dark may need separate collections or style sets.
-- Dev Mode is unavailable → specs are exported/documented via Figma Bridge MCP into the repo.
+- Dev Mode is unavailable → specs are exported/documented via the Figma Desktop Bridge into the repo.
 
 ## Figma file structure (per product)
 1. `Cover` — product name, version, link to repo commit.

@@ -1,4 +1,6 @@
-# Figma Bridge MCP — capability report
+# Figma Desktop Bridge — capability report
+
+The Desktop Bridge is the factory's only Figma integration (decision: `tools/figma/README.md`).
 
 | Field | Value |
 |---|---|

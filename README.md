@@ -15,7 +15,7 @@ dedicated backend**.
   [`rule-application.md`](foundation/standards/rule-application.md).
 - **Phase-based** with **human-approved gates**; every output is a **version-controlled artifact**.
 - Reference apps are observed **through ADB**; static APK analysis only **when authorized**.
-- Design in **Figma Free** via **Figma Bridge MCP**; tokens are versioned in the repo.
+- Design in **Figma Free** via the **Figma Desktop Bridge** (`figma-console` MCP + Desktop Bridge plugin), not the official Figma MCP; tokens are versioned in the repo.
 
 ## Phases
 | Phase | Name | Gate |
@@ -57,7 +57,7 @@ ai-app-factory/
 ├── tools/                     ── Helpers used by the agent
 │   ├── adb/                   Observe reference apps on devices
 │   ├── apk-analysis/          Static analysis — authorized only
-│   ├── figma/                 Figma Bridge MCP usage
+│   ├── figma/                 Figma Desktop Bridge usage
 │   └── validation/            factory.py — structure, IDs, references, approvals
 │
 └── products/                  ── One folder per product
@@ -72,7 +72,7 @@ Product workspace template: [`foundation/templates/product-workspace/`](foundati
 | Android SDK (platform-tools, build-tools, cmdline-tools, emulator) | ADB access, builds |
 | JDK 17+ | Gradle / Android builds |
 | Emulator (AVD) or physical test device with USB debugging | Hosts the reference app |
-| Figma desktop (Free) + Figma Bridge MCP (`figma-console`) | Design |
+| Figma desktop (Free) + Figma Desktop Bridge plugin + `figma-console` MCP | Design (official Figma MCP not used) |
 | Python 3.9+ with `.venv` (`tools/validation/requirements.txt`) | Artifact validation |
 | apktool / jadx (optional) | Authorized static analysis only |
 | git + SSH access to the remote | Artifact versioning |
