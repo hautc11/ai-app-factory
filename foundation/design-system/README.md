@@ -2,6 +2,8 @@
 
 Each product gets its **own** visual identity. This folder holds the shared *method*, not a shared brand.
 
+Bridge capabilities and limits (tested): [`figma-capabilities.md`](figma-capabilities.md).
+
 ## Source of truth
 - Tokens are versioned in the repo: `products/<slug>/03-design/tokens.json`, validated by
   `foundation/schemas/tokens.schema.json` (Material 3 color roles and type scale names, so tokens map

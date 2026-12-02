@@ -9,3 +9,5 @@
   node IDs per screen state in `03-design/design-map.yaml`.
 - Optional: the `figma-code-check` skill (REST API with personal access token) for design ↔ code
   comparison in P6. Tokens go in environment variables, never in the repo.
+- Tested capabilities, caveats (instantiate timeout, clone placement) and Free-plan limits:
+  `foundation/design-system/figma-capabilities.md`.
