@@ -1,11 +1,16 @@
 # Tools
 
-Helper tooling used by Claude Code during phases. Only documentation exists so far; scripts are added
-when a phase needs them on a real product.
+Helper tooling used by Claude Code. Everything except `factory/` is also installed into each product
+repository under `.factory/tools/` (wrappers in `.factory/bin/`).
 
-| Folder | Phase | Purpose |
+| Folder | Used in | Purpose |
 |---|---|---|
-| `adb/` | P0–P1, P6 | `devicectl`: device/app metadata, input, evidence capture with safety guards |
+| `factory/` | factory only | `factoryctl.py`: product bootstrap (`new`), controlled sync (`update`), `doctor`, `feedback`, `plan` |
+| `validation/` | all phases, gates | `factory.py`: artifact validation, phase pre/postflight, gates, reviews, `next`, `approve`, `status`, `doctor` |
+| `adb/` | P0 (metadata), P1, P5–P6 | `devicectl`: device/app metadata, input, evidence capture with safety guards |
+| `design-tokens/` | P3, P5 | `dstokens.py`: resolve/check themes, Compose and Figma exports (approved DS v0.1 — fingerprinted) |
+| `figma/` | P3, P6 | Figma Desktop Bridge usage (only Figma integration) |
 | `apk-analysis/` | P1 (authorized only) | Static inspection of the reference APK |
-| `figma/` | P3, P6 | Figma Desktop Bridge (only Figma integration) |
-| `validation/` | all gates | Check artifacts and gate files before human review |
+
+Tests: `.venv/bin/python -m unittest discover -s tools/<folder>/tests` for `factory`, `validation`, `adb`,
+`design-tokens`; plus `factory.py selftest`.

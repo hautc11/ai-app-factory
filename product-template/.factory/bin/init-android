@@ -1,0 +1,4 @@
+#!/bin/sh
+# Factory-managed wrapper → .factory/foundation/android-starter/init_project.py (interpreter: .factory/bin/_py)
+D="$(cd "$(dirname "$0")" && pwd)"
+exec "$D/_py" "$D/../foundation/android-starter/init_project.py" "$@"

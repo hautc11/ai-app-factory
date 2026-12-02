@@ -1,5 +1,6 @@
 # Master workflow — NORMATIVE, machine-readable.
-# Phase dependencies, mandatory inputs and output contracts. Paths are relative to products/<slug>/.
+# Phase dependencies, mandatory inputs and output contracts. Paths are relative to the product root (a product repository's root;
+# `products/<slug>/` in older documents).
 # Read by tools/validation/factory.py. Human guide: phases.md. Lifecycle: lifecycle.md.
 version: 1
 
@@ -11,6 +12,7 @@ living_artifacts:
   - {path: questions.yaml, format: yaml,     schema: questions, template: questions.yaml}
   - {path: gates/,         format: dir,      template: gates/}
   - {path: changes/,       format: dir,      template: changes/}
+  - {path: reviews/,       format: dir,      template: reviews/}    # independent review records (review-record schema)
 
 # Phase states and transitions: lifecycle.md (enforced by schemas/status.schema.json).
 
@@ -96,7 +98,7 @@ phases:
     name: Release preparation
     gate: G5
     depends_on: [P6]
-    inputs: [06-verification/verification-report.md, 06-verification/independence-review.md, 03-design/brand-brief.md, app/]
+    inputs: [06-verification/verification-report.md, 06-verification/independence-review.md, 03-design/brand-brief.md, 02-spec/spec.yaml, app/]
     outputs:
       - {path: 07-release/release-notes.md, format: markdown, template: 07-release/release-notes.md}
       - {path: 07-release/licenses.md,      format: markdown, template: 07-release/licenses.md}

@@ -1,0 +1,56 @@
+# Factory-managed. Product-specific additions: add them below the marker line at the end.
+# ── OS / IDE ──
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.swp
+# ── Claude Code (local only) ──
+.claude/settings.local.json
+CLAUDE.local.md
+.mcp.local.json
+# ── Factory local state ──
+.factory/python
+.venv/
+__pycache__/
+# ── Android / Gradle / Kotlin ──
+.gradle/
+.kotlin/
+**/build/
+# factory-managed generated design-token snapshots are tracked
+!.factory/foundation/design-system/tokens/build/
+!.factory/foundation/design-system/tokens/build/**
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+output-metadata.json
+# ── Build artifacts ──
+*.apk
+*.aab
+*.apks
+*.xapk
+*.ap_
+*.dex
+# ── Secrets & signing ──
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+google-services.json
+*.pem
+*.p12
+# ── Reference-app material (third-party IP / personal data) ──
+**/reference-app/raw/
+**/reference-app/apk/
+**/decompiled/
+**/private-evidence/
+# ── Scratch ──
+tmp/
+*.log
+node_modules/

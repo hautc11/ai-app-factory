@@ -1,0 +1,95 @@
+# Architecture — factory and product repositories
+
+Version: factory 0.2.0, product layout 1 (2026-12-02). Supersedes the in-repo `products/<slug>/` layout.
+
+## 1. Two kinds of repositories
+| | Factory repository (this one) | Product repository (one per app) |
+|---|---|---|
+| Purpose | the method: workflow, standards, templates, design system, starter, tools, skills | one app's artifacts, decisions, approvals and code |
+| Created by | git clone | `/factory-new` → `tools/factory/factoryctl.py new` |
+| Location | anywhere | outside the factory and outside any git repository (refused otherwise) |
+| History | factory commits | own history, starting with a bootstrap commit naming the factory version and commit |
+| Remote | factory remote | none by default; added only after explicit approval; never pushed automatically |
+| Claude Code commands | `/factory-new`, `/factory-update`, `/factory-doctor`, `/factory-feedback` | `/app-next`, `/app-status`, `/app-review`, `/app-approve`, phase skills `/app-init` … `/app-release` |
+
+No submodules and no nested repositories: products carry a **copy** of the factory-managed files, pinned by
+`.factory/manifest.yaml`, so each product builds and validates on its own and survives factory changes.
+
+## 2. Product repository layout
+```
+<product>/
+├── CLAUDE.md                 managed   agent instructions (imports PRODUCT.md)
+├── PRODUCT.md, README.md     seeded    product-owned notes / readme
+├── .gitignore                managed
+├── .claude/
+│   ├── settings.json         managed   permissions (push / remote changes ask)
+│   ├── rules/                managed   13 principles as rules
+│   ├── skills/               managed   app-* skills, phase-skills.yaml, _shared procedures
+│   └── agents/               managed   8 reviewer subagents
+├── .factory/
+│   ├── manifest.yaml         lock      factory name, version, layout, commit, history, managed file hashes
+│   ├── product.yaml          seeded    slug, name, intake hints, integrations (MCP server names only)
+│   ├── python                local     interpreter pointer (git-ignored)
+│   ├── bin/                  managed   factory, devicectl, dstokens, init-android wrappers
+│   ├── foundation/           managed   workflows, standards, schemas, quality-gates, templates, design-system, android-starter
+│   ├── tools/                managed   validation, adb, design-tokens, figma, apk-analysis
+│   └── docs/                 managed   command-reference, mcp-setup
+├── 00-intake/ … 07-release/  seeded    phase artifacts (protected)
+├── status.yaml, decisions.yaml, questions.yaml, gates/, changes/, reviews/, _views/   seeded (protected)
+└── app/                      created in P5 by init-android (protected)
+```
+In foundation documents, `products/<slug>/` denotes the product root (`.`). `factory.py` detects the
+layout: installed under `.factory/` it treats the repository root as the product and reads the slug
+from `.factory/product.yaml`. No Android source exists until P5 creates `app/`; the starter template
+sits under `.factory/foundation/android-starter/` as a managed template.
+
+## 3. Ownership classes (`factory.yaml`)
+| Class | Written by | Update behavior |
+|---|---|---|
+| `managed` | factory | `/factory-update` replaces a file only if the product copy is unchanged since install (hash in the lock); local edit + factory change = CONFLICT; nothing is written while any conflict is unresolved |
+| `seeded` | factory once, then product | never overwritten; a template file that is *missing* in an older product is reported (`SEED_AVAILABLE`) and created only with `--add-missing-seeds` |
+| `protected` | product only | any sync plan that would write these paths is refused, whatever the mappings say: phase folders, `app/`, gates, changes, reviews, status/decisions/questions, product config, lock |
+
+## 4. Version management
+- `factory.yaml` `factory.version` (semver) and `layout`; content is always installed from a **git commit**
+  of the factory (default HEAD; `--from-worktree` is for development and is recorded as `<sha>-dirty`).
+- Product lock `.factory/manifest.yaml`: version, commit, ref, source remote, `history` of bootstrap/updates,
+  sha256 of every managed file (+ `local_override` for kept local changes), seeded hashes (informational).
+- `/factory-update`: dry-run → per-file actions (`ADD`, `UPDATE`, `REMOVE`, `SAME`, `UNCHANGED`,
+  `LOCAL_MODIFIED`, `MISSING`, `CONFLICT`, `SEED_AVAILABLE`) → explicit resolutions (`--keep-local`,
+  `--take-factory`) → apply → product validation → commit in the product. Requires a clean product tree.
+- Approvals are unaffected by updates: gate fingerprints cover product artifacts, not managed files. If an
+  update changes rules or checklists relevant to an approved phase, the human may ask for `/app-review`.
+
+## 5. Workflow, gates and reviews
+Phases P0–P7 and gates G0–G5 are unchanged (`foundation/workflows/workflow.yaml`, `lifecycle.md`). Additions:
+- **Independent review**: each phase skill (except P0) names a reviewer subagent in `phase-skills.yaml`.
+  After postflight, the reviewer writes `reviews/<skill>-NN.md` (schema `review-record`). `factory.py`
+  enforces it: `REVIEW` errors when an `in_review`/`approved` phase lacks a passing latest review;
+  `gatecheck` refuses a gate without them; gates.yaml `GX-06` (auto, code `REVIEW`).
+- **`factory next`** derives the next action from persisted state only (pending gate/CR → human decision;
+  stale → invalidate; unauthorized change → blocked; otherwise the due phase step, including resume after
+  a missing/failed review and rework after rejection).
+- **`factory approve`** is the only writer of gate/CR decisions; it re-runs `gatecheck`, refuses agent
+  names, missing statements, stale fingerprints and missing/failed reviews, then records the decision
+  verbatim and updates phase states.
+
+## 6. MCP
+User-level `figma-console` connection config; product repositories hold only the server name
+(`.factory/product.yaml`) and Figma document references/mappings (`03-design/design-map.yaml`). See `mcp-setup.md`.
+
+## 7. Decisions (factory level)
+| ID | Decision | Why |
+|---|---|---|
+| AD-01 | Products are independent repos with copied, hash-locked factory files | independence, reproducibility, no submodule friction |
+| AD-02 | Factory content installed from git commits, not the working tree | every product names an exact factory state |
+| AD-03 | Phase skills moved from the factory to `product-template/.claude/skills/` and adapted (`F` = `.factory/bin/factory`, product root `.`) | reuse, single canonical copy |
+| AD-04 | Rules moved to `product-template/.claude/rules/`; the factory imports the ones that apply to it | single canonical copy |
+| AD-05 | `foundation/templates/product-workspace/` stays the single source of artifact directories; `product-template/` holds the repo skeleton; `factory.yaml` composes them | avoids duplicating templates referenced by standards |
+| AD-06 | Before G0, only device listing and the named package's metadata may be read (`reference-access.md`) | lets `/factory-new` and `/app-init` capture the version (skills-review A3) |
+| AD-07 | Gate decisions are written only by `factory approve` via `/app-approve` | deterministic, testable human-only approval |
+| AD-08 | Reviews are living artifacts `reviews/`, required by gates | persisted, independent findings |
+
+## 8. Migration of the previous layout
+The factory held no product workspaces (`products/` contained only a README), so nothing was migrated.
+`factory.py init --dest` still creates a bare workspace for tests; it is not a supported way to start products.

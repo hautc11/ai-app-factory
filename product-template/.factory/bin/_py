@@ -1,0 +1,9 @@
+#!/bin/sh
+# Factory-managed. Picks the Python interpreter for factory tools in this product repository:
+# $AIF_PYTHON, else <repo>/.venv/bin/python, else the path in .factory/python (local, git-ignored), else python3.
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ -n "$AIF_PYTHON" ]; then PY="$AIF_PYTHON"
+elif [ -x "$REPO/.venv/bin/python" ]; then PY="$REPO/.venv/bin/python"
+elif [ -f "$REPO/.factory/python" ] && [ -x "$(cat "$REPO/.factory/python")" ]; then PY="$(cat "$REPO/.factory/python")"
+else PY=python3; fi
+exec "$PY" "$@"

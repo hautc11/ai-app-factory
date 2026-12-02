@@ -1,0 +1,4 @@
+#!/bin/sh
+# Factory-managed wrapper → .factory/tools/adb/devicectl (interpreter: .factory/bin/_py)
+D="$(cd "$(dirname "$0")" && pwd)"
+exec "$D/_py" "$D/../tools/adb/devicectl" "$@"

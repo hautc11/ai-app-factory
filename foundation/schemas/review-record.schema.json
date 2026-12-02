@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-app-factory.local/schemas/review-record.schema.json",
+  "title": "Independent review record (frontmatter of reviews/<skill>-NN.md)",
+  "type": "object",
+  "properties": {
+    "product": {"type": "string", "minLength": 1},
+    "artifact": {"const": "review"},
+    "skill": {"type": "string", "pattern": "^app-[a-z-]+$"},
+    "phase": {"type": "string", "pattern": "^P[0-9]$"},
+    "reviewer": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "reviewed_at": {"$ref": "common.schema.json#/$defs/date"},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+    "verdict": {"enum": ["pass", "pass_with_findings", "fail"]},
+    "findings": {
+      "type": "object",
+      "properties": {
+        "blocking": {"type": "integer", "minimum": 0},
+        "major": {"type": "integer", "minimum": 0},
+        "minor": {"type": "integer", "minimum": 0}
+      },
+      "required": ["blocking", "major", "minor"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["product", "artifact", "skill", "phase", "reviewer", "reviewed_at", "commit", "verdict", "findings"],
+  "additionalProperties": false,
+  "allOf": [
+    {"if": {"properties": {"verdict": {"const": "fail"}}}, "then": {"properties": {"findings": {"properties": {"blocking": {"minimum": 1}}}}}},
+    {"if": {"properties": {"verdict": {"enum": ["pass", "pass_with_findings"]}}}, "then": {"properties": {"findings": {"properties": {"blocking": {"const": 0}}}}}}
+  ]
+}

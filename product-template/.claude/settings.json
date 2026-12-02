@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.factory/bin/factory:*)",
+      "Bash(.factory/bin/dstokens check:*)",
+      "Bash(.factory/bin/devicectl devices:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git remote:*)"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 {
   "meta": {"product": "<slug>", "artifact": "theme", "version": 1, "status": "draft", "updated": "YYYY-MM-DD",
-           "id": "<slug>", "name": "<Product name>",
+           "id": "<slug>", "name": "<New Product Name>",
            "description": "Product theme: selects seeds, fonts, scales and treatments of the Master Design System. See foundation/design-system/theming.md."},
   "extends": "factory-default",
   "color": {"seeds": {}},

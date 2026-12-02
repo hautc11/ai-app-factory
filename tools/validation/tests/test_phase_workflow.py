@@ -311,5 +311,129 @@ class SkillRegistryTest(unittest.TestCase):
         self.assertEqual(rep.errors, [], rep.items)
 
 
+class ApprovalReviewNextTest(unittest.TestCase):
+    """approve (human decision recording), REVIEW gate rule and next_action, on a registry with reviewers."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="approve-")
+        self.skills = os.path.join(self.tmp, "skills")
+        os.makedirs(self.skills)
+        reg = REGISTRY.replace("  app-init:\n", "  app-init:\n    reviewer: intake-reviewer\n") \
+                      .replace("  app-discover:\n", "  app-discover:\n    reviewer: discovery-reviewer\n")
+        with open(os.path.join(self.skills, "phase-skills.yaml"), "w") as f:
+            f.write(reg)
+        self.fnd = fx.Foundation(skills=self.skills)
+        self.products = os.path.join(self.tmp, "products")
+        os.makedirs(self.products)
+        self.ws = os.path.join(self.products, "demo-notes")
+        quiet(fx.cmd_init, self.fnd, "demo-notes", "Demo Notes", self.products)
+        fill_cells(os.path.join(self.ws, "00-intake/product-brief.md"), "pass")
+        fill_cells(os.path.join(self.ws, "00-intake/authorization.md"), "no")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def review(self, skill, phase, verdict="pass", n=1):
+        os.makedirs(os.path.join(self.ws, "reviews"), exist_ok=True)
+        with open(os.path.join(self.ws, "reviews", f"{skill}-{n:02d}.md"), "w") as f:
+            f.write(fx.review_record("demo-notes", skill, phase, "r", verdict, 1 if verdict == "fail" else 0))
+
+    def prepare_g0(self):
+        gate_record(self.ws, self.fnd, "G0")
+        set_states(self.ws, P0="in_review")
+
+    def approve(self, **kw):
+        args = dict(gate="G0", cr=None, decision="approved", approver="Hau Tran", statement="Approve G0",
+                    conditions=[], date=None)
+        args.update(kw)
+        return quiet(fx.cmd_approve, self.fnd, self.ws, args.pop("gate"), args.pop("cr"), args.pop("decision"),
+                     args.pop("approver"), args.pop("statement"), args.pop("conditions"), args.pop("date"))
+
+    def check(self):
+        rep = fx.Report()
+        fx.Product(self.ws, self.fnd, rep).run()
+        return rep
+
+    def test_gatecheck_requires_passing_review(self):
+        self.prepare_g0()
+        rep = fx.Report(); fx.cmd_gatecheck(self.fnd, self.ws, "G0", rep)
+        self.assertTrue(any(i["code"] == "REVIEW" and "app-init" in i["message"] for i in rep.errors), rep.items)
+        self.review("app-init", "P0", "fail")
+        rep = fx.Report(); fx.cmd_gatecheck(self.fnd, self.ws, "G0", rep)
+        self.assertTrue(any("is fail" in i["message"] for i in rep.errors), rep.items)
+        self.review("app-init", "P0", "pass", n=2)
+        rep = fx.Report(); fx.cmd_gatecheck(self.fnd, self.ws, "G0", rep)
+        self.assertEqual(rep.errors, [], rep.items)
+
+    def test_approve_records_only_a_named_human_decision(self):
+        self.prepare_g0()
+        self.review("app-init", "P0")
+        self.assertEqual(self.approve(approver="claude-code"), 1)
+        self.assertEqual(self.approve(approver=""), 1)
+        self.assertEqual(self.approve(statement=" "), 1)
+        self.assertEqual(self.approve(decision="ok"), 1)
+        self.assertEqual(self.approve(decision="approved_with_conditions"), 1)   # conditions required
+        fm, _ = fx.split_frontmatter(os.path.join(self.ws, "gates/G0.md"))
+        self.assertEqual(fm["status"], "pending")                              # nothing recorded by refusals
+        self.assertEqual(self.approve(), 0)
+        fm, body = fx.split_frontmatter(os.path.join(self.ws, "gates/G0.md"))
+        self.assertEqual((fm["status"], fm["approver"]), ("approved", "Hau Tran"))
+        self.assertIn("> Approve G0", body)
+        self.assertEqual(fx.load_data(os.path.join(self.ws, "status.yaml"))["phases"]["P0"]["state"], "approved")
+        self.assertEqual(self.check().errors, [])
+        self.assertEqual(self.approve(), 1)                                    # no longer pending
+
+    def test_approve_refuses_stale_fingerprints_and_missing_review(self):
+        self.prepare_g0()
+        self.assertEqual(self.approve(), 1)                                    # no review yet
+        self.review("app-init", "P0")
+        with open(os.path.join(self.ws, "00-intake/product-brief.md"), "a") as f:
+            f.write("late edit\n")
+        self.assertEqual(self.approve(), 1)
+        fm, _ = fx.split_frontmatter(os.path.join(self.ws, "gates/G0.md"))
+        self.assertEqual(fm["status"], "pending")
+
+    def test_reject_and_conditions(self):
+        self.prepare_g0()
+        self.review("app-init", "P0")
+        self.assertEqual(self.approve(decision="rejected", statement="Rejected: scope unclear"), 0)
+        self.assertEqual(fx.load_data(os.path.join(self.ws, "status.yaml"))["phases"]["P0"]["state"], "rejected")
+        prod = fx.Product(self.ws, self.fnd, fx.Report()); prod.run()
+        n = fx.next_action(self.fnd, prod)
+        self.assertEqual((n["action"], n["skill"]), ("run_skill", "app-init"))
+
+    def test_cr_decision(self):
+        with open(os.path.join(self.ws, "changes", "CR-001.md"), "w") as f:
+            f.write("---\nid: CR-001\ntitle: t\nstatus: pending\nraised_by: claude-code\nraised_at: 2026-01-01\n"
+                    "affects_ids: []\naffects_artifacts: [00-intake/product-brief.md]\n---\n# CR\n")
+        prod = fx.Product(self.ws, self.fnd, fx.Report()); prod.run()
+        self.assertEqual(fx.next_action(self.fnd, prod)["action"], "human_decision")
+        self.assertEqual(self.approve(gate=None, cr="CR-001", decision="approved_with_conditions"), 1)
+        self.assertEqual(self.approve(gate=None, cr="CR-001", statement="Approve CR-001"), 0)
+        fm, _ = fx.split_frontmatter(os.path.join(self.ws, "changes/CR-001.md"))
+        self.assertEqual((fm["status"], fm["approver"]), ("approved", "Hau Tran"))
+
+    def test_next_action_sequence(self):
+        prod = fx.Product(self.ws, self.fnd, fx.Report()); prod.run()
+        n = fx.next_action(self.fnd, prod)
+        self.assertEqual((n["action"], n["skill"]), ("run_skill", "app-init"))
+        self.assertIn("no independent review", n["reason"])                   # outputs filled, review missing
+        self.prepare_g0()
+        self.review("app-init", "P0")
+        prod = fx.Product(self.ws, self.fnd, fx.Report()); prod.run()
+        n = fx.next_action(self.fnd, prod)
+        self.assertEqual((n["action"], n["gate"]), ("human_decision", "G0"))
+        self.assertTrue(n["blockers"][0].startswith("/app-approve G0"))
+        self.approve()
+        prod = fx.Product(self.ws, self.fnd, fx.Report()); prod.run()
+        n = fx.next_action(self.fnd, prod)
+        self.assertEqual((n["action"], n["skill"], n["phase"]), ("run_skill", "app-discover", "P1"))
+        # an unauthorized edit of the approved brief blocks everything
+        with open(os.path.join(self.ws, "00-intake/product-brief.md"), "a") as f:
+            f.write("edit\n")
+        rep = fx.Report(); prod = fx.Product(self.ws, self.fnd, rep); prod.run()
+        self.assertEqual(fx.next_action(self.fnd, prod, rep)["action"], "blocked")
+
+
 if __name__ == "__main__":
     unittest.main()

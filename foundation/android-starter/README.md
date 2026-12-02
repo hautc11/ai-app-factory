@@ -1,6 +1,6 @@
 # AIF Android starter
 
-A small, offline-first, single-module Android app that products copy into `products/<slug>/app/` at P5
+A small, offline-first, single-module Android app that products copy into the product repository's `app/` at P5
 (`workflow.yaml`). It is themed from the approved Master Design System (`foundation/design-system/`, v0.1) and
 contains the architecture patterns, design-system components and test examples a product starts from.
 
@@ -76,10 +76,10 @@ under **Settings**.
 
 ## Create a product app (`init_project.py`)
 ```bash
-foundation/android-starter/init_project.py \
-    --target products/<slug>/app \
+.factory/bin/init-android \   # in a product repo (factory: foundation/android-starter/init_project.py)
+    --target app \
     --package com.example.notes --app-name "Notes" \
-    --theme products/<slug>/03-design/theme.json \
+    --theme 03-design/theme.json \
     [--brand-font fonts/Brand.ttf] [--plain-font fonts/Plain.ttf] \
     [--with-room] [--application-id …] [--project-name …]
 ```

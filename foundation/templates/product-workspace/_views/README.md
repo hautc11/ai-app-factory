@@ -1,3 +1,3 @@
 # Generated views
 
-Do not edit. Regenerate with `factory.py trace products/<slug>`.
+Do not edit. Regenerate with `.factory/bin/factory trace .`.

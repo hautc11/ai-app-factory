@@ -15,7 +15,16 @@ Commands
   postflight <product> --skill S      Exit check: outputs filled (no placeholders, self-review complete); for a
                                       phase's final skill the phase validates as complete / in review.
   gatecheck <product> --gate G        Prepared gate record: pending, fresh fingerprints, full checklist, sections.
-  status <product> [--json]           Phase states, gates, open questions/CRs, next skill to run.
+  status <product> [--json]           Phase states, gates, reviews, open questions/CRs, next action.
+  next <product> [--json]             Next action for /app-next: run_skill | prepare_gate | invalidate |
+                                      human_decision | blocked | done (with skill, phase, reason, blockers).
+  approve <product> --gate G|--cr CR --decision D --approver NAME --statement TEXT [--conditions C ...]
+                                      Record a human decision (re-validates the gate first; used by /app-approve).
+  doctor <product>                    Product repository health: layout, factory manifest integrity, registry, agents.
+
+Layouts: in the factory repository this file is tools/validation/factory.py (products are separate
+repositories); in a product repository it is installed as .factory/tools/validation/factory.py and the
+product root is the repository root (`.`).
 
 Normative inputs: foundation/workflows/workflow.yaml, foundation/standards/ids.yaml,
 foundation/quality-gates/gates.yaml, foundation/schemas/*.schema.json.
@@ -41,11 +50,15 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("Missing dependencies. Run: python3 -m venv .venv && .venv/bin/pip install -r tools/validation/requirements.txt")
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))   # factory root, or <product>/.factory
+IN_PRODUCT = os.path.basename(ROOT) == ".factory"
+REPO = os.path.dirname(ROOT) if IN_PRODUCT else ROOT
 FOUNDATION = os.path.join(ROOT, "foundation")
 TEMPLATE = os.path.join(FOUNDATION, "templates", "product-workspace")
-SKILLS = os.environ.get("AIF_SKILLS_DIR") or os.path.join(ROOT, ".claude", "skills")  # override: staging/tests
-PRODUCTS = os.path.join(ROOT, "products")
+SKILLS = os.environ.get("AIF_SKILLS_DIR") or (
+    os.path.join(REPO, ".claude", "skills") if IN_PRODUCT else os.path.join(ROOT, "product-template", ".claude", "skills"))
+PRODUCTS = REPO if IN_PRODUCT else os.path.join(ROOT, "products")   # legacy in-factory workspaces (init --dest)
+NOT_APPROVERS = {"claude", "claude-code", "agent", "assistant", "ai"}
 PLACEHOLDERS = ("<slug>", "YYYY-MM-DD", "<New Product Name>", "<Product name>")
 RESULT_COL = "Result (pass/fail/n.a.)"
 
@@ -56,7 +69,7 @@ DONE_STATES = {"complete", "in_review", "approved", "stale", "rejected"}
 APPROVED = {"approved", "approved_with_conditions"}
 CHECK_CODES = {"STRUCTURE", "SCHEMA", "IDS", "BASIS", "TRACE_SPEC", "NO_UNKNOWN", "OFFLINE", "TRACE_DESIGN",
                "TRACE_TASKS", "TRACE_TESTS", "DEPENDENCIES", "TASKS_DONE", "TRACE_RESULTS", "APPROVAL",
-               "VERSION", "STALE", "LIFECYCLE", "PLACEHOLDER", "FOUNDATION"}
+               "VERSION", "STALE", "LIFECYCLE", "PLACEHOLDER", "FOUNDATION", "REVIEW"}
 
 
 # ── loading ──────────────────────────────────────────────────────────────────
@@ -217,12 +230,25 @@ def artifact_version(path):
 
 
 # ── product model ────────────────────────────────────────────────────────────
+def product_slug(path):
+    """Slug from .factory/product.yaml (product repositories), else the directory name."""
+    cfg = os.path.join(path, ".factory", "product.yaml")
+    try:
+        slug = ((load_yaml(cfg) or {}).get("product") or {}).get("slug")
+        if slug:
+            return slug
+    except Exception:
+        pass
+    return os.path.basename(os.path.abspath(path).rstrip("/"))
+
+
 class Product:
     def __init__(self, path, fnd: Foundation, report: Report, assume=None):
         self.path = os.path.abspath(path)
         self.assumed = dict(assume or {})   # phase -> state to evaluate as (postflight / gatecheck)
         self.actual = {}                   # phase states as recorded in status.yaml
-        self.slug = os.path.basename(self.path.rstrip("/"))
+        self.slug = product_slug(self.path)
+        self.reviews = {}        # skill -> [(n, rel, fm)] sorted by n
         self.f, self.r = fnd, report
         self.data, self.md = {}, {}
         self.defs = {}           # id -> (file, kind)
@@ -301,7 +327,21 @@ class Product:
             if fm.get("id") != os.path.basename(cp)[:-3]:
                 self.r.error("IDS", rel, f"id {fm.get('id')!r} does not match file name")
             self.crs[fm.get("id")] = (rel, fm)
-
+        for vp in sorted(glob.glob(self.p("reviews/app-*-[0-9]*.md"))):
+            rel = os.path.relpath(vp, self.path)
+            m = re.fullmatch(r"(app-[a-z-]+)-(\d+)\.md", os.path.basename(vp))
+            fm, _ = split_frontmatter(vp)
+            if not m or fm is None:
+                self.r.error("REVIEW", rel, "review record needs frontmatter and a name reviews/<skill>-NN.md")
+                continue
+            self.schema_check(rel, "review-record", fm)
+            if fm.get("skill") != m.group(1):
+                self.r.error("REVIEW", rel, f"skill {fm.get('skill')!r} does not match file name")
+            if fm.get("product") != self.slug:
+                self.r.error("PLACEHOLDER", rel, f"product is {fm.get('product')!r}, expected {self.slug!r}")
+            self.reviews.setdefault(m.group(1), []).append((int(m.group(2)), rel, fm))
+        for v in self.reviews.values():
+            v.sort(key=lambda x: x[0])
     def set_states(self, st):
         for pid, v in ((st.get("phases") or {}).items() if isinstance(st, dict) else []):
             if isinstance(v, dict) and v.get("state"):
@@ -637,12 +677,33 @@ class Product:
                 self.r.error("LIFECYCLE", "status.yaml", f"{pid} is gated; use in_review instead of complete")
             if state != "not_started":
                 for dep in self.f.phases[pid]["depends_on"]:
-                    ok = {"approved"} | ({"complete", "in_review", "approved"} if not self.f.phases[dep].get("gate") else set())
+                    ok = {"approved"} | ({"complete"} if not self.f.phases[dep].get("gate") else set())
                     if self.states.get(dep) not in ok:
                         self.r.error("LIFECYCLE", "status.yaml", f"{pid} is {state} but dependency {dep} is {self.states.get(dep)} (phase isolation)")
         cur = (self.data.get("status.yaml") or {}).get("current_phase")
         if cur and self.states.get(cur) in ("not_started",):
             self.r.warn("LIFECYCLE", "status.yaml", f"current_phase {cur} is not_started")
+
+    def review_problems(self, phases):
+        """Reviewed skills of `phases` whose latest review record is missing or `fail`."""
+        out = []
+        for name, sk in skill_registry(self.f, required=False).items():
+            if sk.get("phase") in phases and sk.get("reviewer"):
+                recs = self.reviews.get(name) or []
+                if not recs:
+                    out.append((name, f"no independent review of {name} (reviews/{name}-NN.md by {sk['reviewer']})"))
+                elif recs[-1][2].get("verdict") == "fail":
+                    out.append((name, f"latest review {recs[-1][1]} is fail: fix blocking findings and re-review"))
+        return out
+
+    def check_reviews(self):
+        """REVIEW: phases recorded as in_review/approved need passing reviews (gates require them)."""
+        phases = {p for p in self.f.order if self.actual.get(p) in ("in_review", "approved")}
+        for gate, spec in self.f.workflow["gates"].items():
+            if any(self.actual.get(p) in ("in_review", "approved") for p in spec["covers"] if self.f.phases[p].get("gate")):
+                phases |= set(spec["covers"])
+        for _, msg in self.review_problems(phases):
+            self.r.error("REVIEW", "reviews/", msg)
 
     def run(self):
         self.load()
@@ -655,6 +716,7 @@ class Product:
         self.check_plan()
         self.check_execution()
         self.check_approvals()
+        self.check_reviews()
 
 
 # ── commands ─────────────────────────────────────────────────────────────────
@@ -850,7 +912,9 @@ def check_columns(rel, body, rules, rep, code, allow_fail=False):
                     rep.error(code, rel, f"row '{label}': self-review reports fail — fix it or stop and report")
 
 
-def skill_registry(fnd):
+def skill_registry(fnd, required=True):
+    if not fnd.skills and not required:
+        return {}
     if not fnd.skills:
         sys.exit(f"skill registry missing: {os.path.join(fnd.skills_dir, 'phase-skills.yaml')}")
     return fnd.skills["skills"]
@@ -906,7 +970,7 @@ def present(prod, spec, rep, code="PHASE", strict=True):
 def deps_ok(fnd, states, pid):
     bad = []
     for dep in fnd.phases[pid]["depends_on"]:
-        ok = {"approved"} | ({"complete", "in_review"} if not fnd.phases[dep].get("gate") else set())
+        ok = {"approved"} | ({"complete"} if not fnd.phases[dep].get("gate") else set())
         if states.get(dep) not in ok:
             bad.append((dep, states.get(dep)))
     return bad
@@ -1044,7 +1108,7 @@ def cmd_gatecheck(fnd, product, gate, rep):
             rep.error("GATE", rel, f"fingerprint for {path}, which {gate} does not cover")
     _, body = split_frontmatter(prod.p(rel))
     rows = {r[0]: (h, r) for h, rs in md_tables(body) for r in rs if r}
-    errors_by_code = {i["code"] for i in full.errors}
+    errors_by_code = {i["code"] for i in full.errors} | ({"REVIEW"} if prod.review_problems(set(covers)) else set())
     for item in fnd.gates["common"] + fnd.gates["gates"][gate]:
         if item["id"] not in rows:
             rep.error("GATE", rel, f"checklist item {item['id']} missing")
@@ -1059,11 +1123,16 @@ def cmd_gatecheck(fnd, product, gate, rep):
     for sec in ("Validator output", "Self-review"):
         if not md_section(body, sec):
             rep.error("GATE", rel, f"'## {sec}' section missing or empty")
+    for _, msg in prod.review_problems(set(covers)):
+        rep.error("REVIEW", rel, msg)
     for i in full.errors:
         rep.warn(i["code"], i["file"], f"(check with covered phases in review) {i['message']}")
 
 
-def next_step(fnd, prod):
+def next_action(fnd, prod, rep=None):
+    """Decide the next step from persisted state only. Returns
+    {action, skill, phase, gate, reason, blockers}; action is one of run_skill | prepare_gate | invalidate |
+    human_decision | blocked | done. Never proposes approving anything."""
     reg = skill_registry(fnd)
     by_phase = {}
     for name, sk in reg.items():
@@ -1071,22 +1140,59 @@ def next_step(fnd, prod):
             by_phase.setdefault(sk["phase"], []).append((sk.get("step", 1), name, sk))
     for v in by_phase.values():
         v.sort(key=lambda x: x[0])
+    out = lambda action, reason, **kw: dict({"action": action, "skill": None, "phase": None, "gate": None,
+                                              "reason": reason, "blockers": []}, **kw)
     pending = sorted(g for g, (_, fm) in prod.gates.items() if fm.get("status") == "pending")
-    if pending:
-        return f"human decision on {', '.join(pending)} (record it with /app-review record)"
+    pend_cr = sorted(c for c, (_, fm) in prod.crs.items() if fm.get("status") == "pending")
+    if pending or pend_cr:
+        items = pending + pend_cr
+        return out("human_decision", f"awaiting the human decision on {', '.join(items)}",
+                   gate=(pending or [None])[0], blockers=[f"/app-approve {i} <approved|approved_with_conditions|rejected> <your name>" for i in items])
+    errs = rep.errors if rep else []
+    if any(i["code"] == "LIFECYCLE" and "must be stale" in i["message"] for i in errs):
+        return out("invalidate", "an approved input changed under an approved CR; mark affected phases stale "
+                   "(/app-review invalidate)", blockers=[i["message"] for i in errs if i["code"] == "LIFECYCLE"])
+    hard = [i for i in errs if i["code"] in ("APPROVAL", "VERSION")]
+    if hard:
+        return out("blocked", "approved artifacts changed without an approved CR",
+                   blockers=[f"[{i['code']}] {i['file']}: {i['message']}" for i in hard])
     st = prod.states
     for pid in fnd.order:
-        if st[pid] in WORKING:
-            for _, name, sk in by_phase.get(pid, []):
-                if not all(present(prod, s, Report()) for s in sk.get("produces") or []):
-                    return f"/{name} ({pid} {st[pid]})"
-            return f"/{by_phase[pid][-1][1]} ({pid} {st[pid]}: outputs filled; run postflight)"
+        if st[pid] not in WORKING:
+            continue
+        skills = by_phase.get(pid, [])
+        for _, name, sk in skills:
+            if not all(present(prod, s, Report()) for s in sk.get("produces") or []):
+                verb = "rework" if st[pid] in ("rejected", "stale") else "continue"
+                return out("run_skill", f"{pid} is {st[pid]}; {verb} with /{name} (outputs not complete)", skill=name, phase=pid)
+            probs = dict(prod.review_problems({pid}))
+            if name in probs:
+                return out("run_skill", f"{pid}: resume /{name} — {probs[name]}", skill=name, phase=pid)
+        last = skills[-1][1]
+        gate = fnd.phases[pid].get("gate")
+        if gate:
+            return out("run_skill", f"{pid} outputs and reviews present; finish /{last} (postflight, then prepare {gate})",
+                       skill=last, phase=pid, gate=gate)
+        return out("run_skill", f"{pid} outputs and reviews present; finish /{last} (postflight, set complete)",
+                   skill=last, phase=pid)
     for pid in fnd.order:
         if st[pid] == "not_started" and not deps_ok(fnd, st, pid):
-            return f"/{by_phase[pid][0][1]} (start {pid})"
+            first = by_phase[pid][0][1]
+            return out("run_skill", f"start {pid} ({fnd.phases[pid]['name']}) with /{first}", skill=first, phase=pid)
     if all(st[p] == "approved" for p in fnd.order):
-        return "all phases approved"
-    return "no phase can start (see states above)"
+        return out("done", "all phases approved")
+    blockers = [f"{p} is {st[p]}" for p in fnd.order if st[p] not in ("approved", "not_started")]
+    return out("blocked", "no phase can start or continue", blockers=blockers)
+
+
+def next_step(fnd, prod, rep=None):
+    """One-line form of next_action (status output, tests)."""
+    n = next_action(fnd, prod, rep)
+    if n["action"] == "human_decision":
+        return f"human decision on {n['reason'].rsplit(' on ', 1)[1]} (record it with /app-approve)"
+    if n["action"] == "run_skill":
+        return f"/{n['skill']} ({n['reason']})"
+    return f"{n['action']}: {n['reason']}"
 
 
 def cmd_status(fnd, product, as_json=False):
@@ -1098,24 +1204,156 @@ def cmd_status(fnd, product, as_json=False):
     crs = {c: fm.get("status") for c, (_, fm) in prod.crs.items() if fm.get("status") not in ("applied", "rejected")}
     out = {"product": prod.slug, "current_phase": st.get("current_phase"),
            "phases": {p: {"state": prod.states[p], "gate": fnd.gate_of(p),
-                          "gate_status": prod.gates.get(fnd.gate_of(p), (None, {}))[1].get("status")} for p in fnd.order},
+                          "gate_status": prod.gates.get(fnd.gate_of(p), (None, {}))[1].get("status"),
+                          "approver": prod.gates.get(fnd.gate_of(p), (None, {}))[1].get("approver"),
+                          "decided_at": prod.gates.get(fnd.gate_of(p), (None, {}))[1].get("decided_at")} for p in fnd.order},
+           "reviews": {s: {"latest": v[-1][1], "verdict": v[-1][2].get("verdict")} for s, v in sorted(prod.reviews.items())},
+           "factory": factory_info(prod.path),
            "open_questions": [q.get("id") for q in qs], "open_change_requests": crs,
            "next_actions": st.get("next_actions") or [],
            "check": {"errors": len(rep.errors), "warnings": sum(1 for i in rep.items if i["level"] == "warning")},
-           "next": next_step(fnd, prod)}
+           "next": next_step(fnd, prod, rep), "next_detail": next_action(fnd, prod, rep)}
     if as_json:
         print(json.dumps(out, indent=2))
         return 0
-    print(f"{out['product']} — current phase {out['current_phase']}")
+    fi = out["factory"]
+    print(f"{out['product']} — current phase {out['current_phase']}"
+          + (f" — factory {fi.get('version')} ({fi.get('commit')})" if fi else ""))
     for p, v in out["phases"].items():
-        print(f"  {p} {fnd.phases[p]['name']:<32} {v['state']:<12} {v['gate'] or ''} {v['gate_status'] or ''}")
+        dec = f" by {v['approver']} {v['decided_at']}" if v.get("approver") else ""
+        print(f"  {p} {fnd.phases[p]['name']:<32} {v['state']:<12} {v['gate'] or ''} {v['gate_status'] or ''}{dec}")
+    for s, v in out["reviews"].items():
+        print(f"review: {s} {v['verdict']} ({v['latest']})")
     print(f"open questions: {', '.join(out['open_questions']) or '—'}")
     print(f"open change requests: {', '.join(f'{k} ({v})' for k, v in crs.items()) or '—'}")
     print(f"factory.py check: {out['check']['errors']} error(s), {out['check']['warnings']} warning(s)")
     for a in out["next_actions"]:
         print(f"next action: {a}")
     print(f"next: {out['next']}")
+    for b in out["next_detail"]["blockers"]:
+        print(f"  blocker: {b}")
     return 0
+
+
+def factory_info(path):
+    m = os.path.join(path, ".factory", "manifest.yaml")
+    try:
+        doc = load_yaml(m) or {}
+        return {k: (doc.get("factory") or {}).get(k) for k in ("name", "version", "commit")}
+    except Exception:
+        return {}
+
+
+def cmd_next(fnd, product, as_json=False):
+    rep = Report()
+    prod = Product(product, fnd, rep)
+    prod.run()
+    n = next_action(fnd, prod, rep)
+    if as_json:
+        print(json.dumps(n, indent=2))
+    else:
+        print(f"{n['action']}: {n['reason']}" + (f" [skill {n['skill']}]" if n["skill"] else ""))
+        for b in n["blockers"]:
+            print(f"  blocker: {b}")
+    return 0
+
+
+def _write_frontmatter(path, fm, body):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("---\n" + yaml.safe_dump(fm, sort_keys=False, allow_unicode=True, width=1000) + "---" + body)
+
+
+def cmd_approve(fnd, product, gate, cr, decision, approver, statement, conditions, date):
+    """Record a human decision. Re-validates the gate; refuses anything ambiguous. Exit 1 on refusal."""
+    approver = (approver or "").strip()
+    statement = (statement or "").strip()
+    date = date or _dt.date.today().isoformat()
+    def refuse(msg):
+        print(f"REFUSED: {msg}")
+        return 1
+    if not approver or approver.lower() in NOT_APPROVERS or approver in PLACEHOLDERS:
+        return refuse("an approver name stated by the human is required (never the agent)")
+    if not statement:
+        return refuse("--statement must quote the human's decision verbatim")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return refuse(f"bad date {date!r}")
+    if cr:
+        rel = f"changes/{cr}.md"
+        if decision not in ("approved", "rejected"):
+            return refuse("a CR decision is approved or rejected")
+        if not os.path.isfile(os.path.join(product, rel)):
+            return refuse(f"{rel} does not exist")
+        fm, body = split_frontmatter(os.path.join(product, rel))
+        if (fm or {}).get("status") != "pending":
+            return refuse(f"{cr} is {(fm or {}).get('status')!r}; only a pending CR can be decided")
+        fm.update(status=decision, approver=approver, decided_at=date)
+        _write_frontmatter(os.path.join(product, rel), fm,
+                           body.rstrip("\n") + f"\n\n## Decision (human)\n> {statement}\n\n— {approver}, {date}\n")
+        print(f"recorded {cr}: {decision} by {approver} on {date}")
+        return 0
+    if decision not in ("approved", "approved_with_conditions", "rejected"):
+        return refuse("decision must be approved, approved_with_conditions or rejected")
+    if decision == "approved_with_conditions" and not conditions:
+        return refuse("approved_with_conditions needs --conditions")
+    if decision != "approved_with_conditions" and conditions:
+        return refuse("--conditions only with approved_with_conditions")
+    rep = Report()
+    cmd_gatecheck(fnd, product, gate, rep)
+    if rep.errors:
+        rep.print()
+        return refuse(f"{gate} does not pass gatecheck; re-prepare it (/app-review prepare {gate}) before deciding")
+    rel = os.path.join(product, "gates", f"{gate}.md")
+    fm, body = split_frontmatter(rel)
+    fm.update(status=decision, approver=approver, decided_at=date, conditions="; ".join(conditions) or None)
+    sec = "## Decision (human)"
+    quote = f"\n> {statement}\n\n— {approver}, {date} ({decision})\n"
+    body = body.replace(sec, sec + quote, 1) if sec in body else body.rstrip("\n") + f"\n\n{sec}\n{quote}"
+    _write_frontmatter(rel, fm, body)
+    sp = os.path.join(product, "status.yaml")
+    st = load_data(sp)
+    covers = fnd.workflow["gates"][gate]["covers"]
+    for pid in covers:
+        if decision == "rejected":
+            if fnd.phases[pid].get("gate") == gate:
+                st["phases"][pid] = {"state": "rejected"}
+        else:
+            st["phases"][pid] = {"state": "approved"}
+    st["next_actions"] = [a for a in (st.get("next_actions") or []) if gate not in str(a)]
+    st.setdefault("meta", {})["updated"] = date
+    with open(sp, "w", encoding="utf-8") as f:
+        yaml.safe_dump(st, f, sort_keys=False, allow_unicode=True)
+    print(f"recorded {gate}: {decision} by {approver} on {date}; phases {', '.join(covers)} updated")
+    return 0
+
+
+def cmd_doctor(fnd, product):
+    """Product repository health. Never modifies anything."""
+    rep = Report()
+    for rel in (".factory/product.yaml", ".factory/manifest.yaml", "CLAUDE.md", ".claude/skills/phase-skills.yaml",
+                "status.yaml"):
+        if not os.path.exists(os.path.join(product, rel)):
+            rep.error("DOCTOR", rel, "missing")
+    mp = os.path.join(product, ".factory", "manifest.yaml")
+    if os.path.exists(mp):
+        man = load_yaml(mp) or {}
+        for rel, meta in sorted((man.get("files") or {}).items()):
+            fp = os.path.join(product, rel)
+            if not os.path.exists(fp):
+                rep.error("DOCTOR", rel, "factory-managed file missing (restore with /factory-update)")
+            elif sha256_file(fp) != meta.get("sha256"):
+                rep.warn("DOCTOR", rel, "factory-managed file modified locally (report via /factory-feedback; "
+                                        "/factory-update will flag it as a conflict)")
+        rep.info("DOCTOR", ".factory/manifest.yaml",
+                 f"factory {(man.get('factory') or {}).get('version')} at {(man.get('factory') or {}).get('commit')}")
+    if fnd.skills is None:
+        rep.error("DOCTOR", ".claude/skills/phase-skills.yaml", "skill registry not found")
+    else:
+        sub = Report()
+        check_skills(fnd, sub)
+        for i in sub.items:
+            rep.add(i["level"], "DOCTOR", i["file"], i["message"])
+    return rep
+
 
 
 SKILL_FM_RE = re.compile(r"^---\n(.*?)\n---\n", re.S)
@@ -1128,6 +1366,8 @@ def check_skills(fnd, rep):
         return
     reg, where = fnd.skills["skills"], "phase-skills.yaml"
     sections = fnd.skills.get("required_sections") or []
+    phase_sections = fnd.skills.get("phase_sections") or []
+    agents_dir = os.path.join(os.path.dirname(os.path.abspath(fnd.skills_dir)), "agents")
     by_phase = {}
     for name, sk in reg.items():
         pid = sk.get("phase")
@@ -1187,11 +1427,35 @@ def check_skills(fnd, rep):
         for sec in sections:
             if not re.search(rf"^## {re.escape(sec)}\s*$", text, re.M):
                 rep.error("FOUNDATION", f"skills/{name}", f"section '## {sec}' missing")
+        if reg[name].get("phase"):
+            for sec in phase_sections:
+                if not re.search(rf"^## {re.escape(sec)}\s*$", text, re.M):
+                    rep.error("FOUNDATION", f"skills/{name}", f"section '## {sec}' missing")
+            rv = reg[name].get("reviewer")
+            if rv and not os.path.isfile(os.path.join(agents_dir, f"{rv}.md")):
+                rep.error("FOUNDATION", f"skills/{name}", f"reviewer agent {rv} not found in {agents_dir}")
+            elif rv and rv not in text:
+                rep.error("FOUNDATION", f"skills/{name}", f"SKILL.md does not name its reviewer {rv}")
         if reg[name].get("phase") and f"--skill {name}" not in text:
             rep.error("FOUNDATION", f"skills/{name}", f"does not run preflight/postflight with --skill {name}")
 
 
 # ── self-test ────────────────────────────────────────────────────────────────
+def review_record(slug, skill, phase, reviewer, verdict="pass", blocking=0, commit="abc1234"):
+    return (f"---\nproduct: {slug}\nartifact: review\nskill: {skill}\nphase: {phase}\nreviewer: {reviewer}\n"
+            f"reviewed_at: {_dt.date.today().isoformat()}\ncommit: {commit}\nverdict: {verdict}\n"
+            f"findings: {{blocking: {blocking}, major: 0, minor: 0}}\n---\n# Review\n## Scope\nx\n## Findings\n"
+            f"| ID | Severity | Where | Finding | Suggested fix |\n|---|---|---|---|---|\n## Checks run\nx\n")
+
+
+def write_reviews(ws, fnd, slug, phases, verdict="pass"):
+    """Passing review records for every reviewed skill of `phases` (tests and selftest)."""
+    os.makedirs(os.path.join(ws, "reviews"), exist_ok=True)
+    for name, sk in skill_registry(fnd, required=False).items():
+        if sk.get("phase") in phases and sk.get("reviewer"):
+            with open(os.path.join(ws, "reviews", f"{name}-01.md"), "w") as f:
+                f.write(review_record(slug, name, sk["phase"], sk["reviewer"], verdict, 1 if verdict == "fail" else 0))
+
 def _selftest(fnd):
     tmp = tempfile.mkdtemp(prefix="factory-selftest-")
     ws = os.path.join(tmp, "demo-app")
@@ -1265,8 +1529,17 @@ def _selftest(fnd):
         with open(os.path.join(ws, "gates", f"{g}.md"), "w") as f:
             f.write(f"---\ngate: {g}\nstatus: approved\nprepared_by: claude-code\nprepared_at: {today}\ncommit: abc\n"
                     f"approver: Tester\ndecided_at: {today}\nfingerprints:\n" + "\n".join(out) + "\n---\n# {g}\n")
+    write_reviews(ws, fnd, "demo-app", ("P1", "P2", "P3"))
     r = check()
     expect("valid populated product has no errors", not r.errors, r)
+
+    # 2b. a failed latest review of an approved phase is a REVIEW error
+    rv = os.path.join(ws, "reviews", "app-spec-02.md")
+    with open(rv, "w") as f:
+        f.write(review_record("demo-app", "app-spec", "P2", "spec-reviewer", "fail", blocking=1))
+    r = check()
+    expect("failed review of approved phase detected", "REVIEW" in r.codes("error"))
+    os.remove(rv)
 
     # 3. duplicate + broken reference
     spec_p = os.path.join(ws, "02-spec/spec.yaml")
@@ -1359,6 +1632,13 @@ def main(argv=None):
     gc = sub.add_parser("gatecheck"); gc.add_argument("product"); gc.add_argument("--gate", required=True)
     gc.add_argument("--json", action="store_true")
     s = sub.add_parser("status"); s.add_argument("product"); s.add_argument("--json", action="store_true")
+    n = sub.add_parser("next"); n.add_argument("product"); n.add_argument("--json", action="store_true")
+    ap_ = sub.add_parser("approve"); ap_.add_argument("product")
+    g_ = ap_.add_mutually_exclusive_group(required=True); g_.add_argument("--gate"); g_.add_argument("--cr")
+    ap_.add_argument("--decision", required=True); ap_.add_argument("--approver", required=True)
+    ap_.add_argument("--statement", required=True); ap_.add_argument("--conditions", action="append", default=[])
+    ap_.add_argument("--date")
+    d = sub.add_parser("doctor"); d.add_argument("product"); d.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     fnd = Foundation()
     if a.cmd == "check-foundation":
@@ -1393,10 +1673,20 @@ def main(argv=None):
         if not a.json:
             print("RESULT: " + ("FAIL — stop and report" if rep.errors else "OK"))
         return 1 if rep.errors else 0
+    if a.cmd in ("status", "next", "approve", "doctor") and not os.path.isdir(a.product):
+        sys.exit(f"not a directory: {a.product}")
     if a.cmd == "status":
-        if not os.path.isdir(a.product):
-            sys.exit(f"not a directory: {a.product}")
         return cmd_status(fnd, a.product, a.json)
+    if a.cmd == "next":
+        return cmd_next(fnd, a.product, a.json)
+    if a.cmd == "approve":
+        if a.gate and a.gate not in fnd.workflow["gates"]:
+            sys.exit(f"unknown gate {a.gate}")
+        return cmd_approve(fnd, a.product, a.gate, a.cr, a.decision, a.approver, a.statement, a.conditions, a.date)
+    if a.cmd == "doctor":
+        rep = cmd_doctor(fnd, a.product)
+        rep.print(a.json)
+        return 1 if rep.errors else 0
     return 2
 
 

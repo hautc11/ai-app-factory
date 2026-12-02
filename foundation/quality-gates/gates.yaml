@@ -1,4 +1,4 @@
-# Quality gate checklists — NORMATIVE. Copied into products/<slug>/gates/G<n>.md when a gate is prepared.
+# Quality gate checklists — NORMATIVE. Copied into the product's gates/G<n>.md when a gate is prepared.
 # type: auto   -> checked by `factory.py check` (code = validator check code; must report no errors)
 #       manual -> judged by the agent in self-review, then by the human approver
 version: 1
@@ -8,6 +8,7 @@ common:   # apply to every gate
   - {id: GX-03, type: auto,   code: APPROVAL,   text: No approved artifact changed without an approved CR; no stale upstream gate}
   - {id: GX-04, type: manual,                    text: Self-review section completed in every covered Markdown output}
   - {id: GX-05, type: manual,                    text: Open questions affecting this gate are resolved or explicitly deferred}
+  - {id: GX-06, type: auto,   code: REVIEW,     text: Latest independent review of every reviewed skill of the covered phases exists and is not fail}
 gates:
   G0:
     - {id: G0-01, type: manual, text: Reference package, version and dedicated test device identified}

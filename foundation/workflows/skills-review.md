@@ -1,7 +1,7 @@
 # Review — phase skills vs. master workflow (non-normative)
 
-Date: 2026-12-02 · Reviewer: claude-code · Scope: `.claude/skills/app-*` (registry `phase-skills.yaml`,
-shared `_shared/phase-protocol.md`, `app-review/gate-procedure.md`) against `workflow.yaml`, `phases.md`,
+Date: 2026-12-02 · Reviewer: claude-code · Scope: `.claude/skills/app-*` (now `product-template/.claude/skills/`; registry `phase-skills.yaml`,
+shared `_shared/phase-protocol.md`, `_shared/gate-procedure.md`) against `workflow.yaml`, `phases.md`,
 `lifecycle.md`, `gates.yaml`, `.claude/rules/*.md`, `foundation/standards/`, workspace templates and the
 toolkit. Normative sources were **not** changed; every item below that needs a foundation change is a
 proposal for human decision.
@@ -44,6 +44,33 @@ each `SKILL.md` (name, `disable-model-invocation: true`, all 11 sections, runs p
 | B3 | by design | `/app-review` and `/app-status` own no phase (`phase: null` in the registry); `/app-review` is the only skill that writes gate decisions, and only from the human's chat statement. |
 | B4 | limitation | Postflight cannot judge content quality (e.g. an unchanged `theme.json` passes); manual gate items (G2-02, G1-05, …) remain human judgement. |
 | B5 | limitation | `allowed-tools` pre-approves tools in Claude Code; it does not restrict others. Prohibitions are stated in each skill's **Allowed tools** section. |
+
+## C. Resolution status — factory 0.2.0 (2026-12-02, architecture update)
+
+| # | Status | Resolution |
+|---|---|---|
+| A1 | open | `test_ref` still in the approved test plan; `/app-implement` keeps references in task-status `notes`. |
+| A2 | resolved | `artifact-standard.md`: artifacts stop at `in_review`; the gate record is the only approval record. |
+| A3 | resolved | `reference-access.md` §Before G0 allows device listing and the named package's metadata; `/factory-new` and `/app-init` use `devicectl app-info`. |
+| A4 | open | `licenses.md` remains a P7 output; `/app-verify` keeps the dependency list in `independence-review.md`. |
+| A5 | open | No `complete → in_progress` transition; reopening P1/P5 still needs a human `DEC` and manual state change. |
+| A6 | resolved | `lifecycle.md` states the two-phase gate rejection rule; `factory.py approve` implements it. |
+| A7 | resolved | Validator and preflight no longer accept `in_review` for a non-gated dependency. |
+| A8 | resolved | `02-spec/spec.yaml` added to P7 inputs in `workflow.yaml`. |
+| A9 | open | Design-map still not a P6 input; comparison stays optional. |
+| A10 | resolved (decision) | Sub-steps stay skill-level (`step` in the registry); `factory.py next` derives progress from filled outputs and reviews (`docs/architecture.md` §5). |
+| A11 | resolved | `lifecycle.md` lists the agent transitions `→ stale` and `rejected/stale → in_progress`. |
+| A12 | partly | New auto item GX-06 (`REVIEW`); GX-04 (self-review) is still manual although postflight enforces it. |
+| A13 | open | TR-07 wording vs validator unchanged. |
+| A14 | resolved | `theme.json` template uses `<New Product Name>`. |
+| A15 | resolved | `lifecycle.md` documents the commit order (outputs → `ready for G<n>` → gate record). |
+| A16 | resolved | Product brief has a "Product test device for P5/P6" row. |
+| A17 | resolved | Agents implemented (8 reviewers), tools/root/skills READMEs refreshed. |
+| A18 | resolved | `phases.md` P3 notes that the human duplicates the master Figma file. |
+| A19 | open | No defined reproducibility procedure for G5-01 beyond `/app-release` recording commands and hashes. |
+| B1 | resolved | `.claude/` was writable in this session; skills now live in `product-template/.claude/skills/`. |
+| B2, B3 | by design | Unchanged; `/app-next`, `/app-approve` added as `phase: null` skills; decisions now only via `factory.py approve`. |
+| B4, B5 | limitation | Unchanged. Reviewer subagents add an independent content judgement but remain advisory except for `fail`. |
 
 ## Self-review
 | Criterion | Result (pass/fail/n.a.) | Note |

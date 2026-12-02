@@ -1,0 +1,21 @@
+# Product configuration — product-owned (never overwritten by /factory-update).
+# Written by /factory-new. Canonical intake facts live in 00-intake/product-brief.md; `intake` holds hints.
+version: 1
+product:
+  slug: <slug>
+  name: <New Product Name>
+  created: YYYY-MM-DD
+intake:
+  reference_package: null
+  reference_version: null
+  device_serial: null
+  device_model: null
+android:
+  application_id: null      # decided in P4 (architecture DEC), used in P5
+integrations:
+  adb:
+    required_from: P0
+  figma:
+    mcp_server: figma-console   # name of the user-level MCP server; connection config never lives in this repo
+    required_from: P3
+    # Product Figma file key and node mappings: 03-design/design-map.yaml (figma_file, entries).

@@ -15,6 +15,7 @@ updated: YYYY-MM-DD
 | versionName / versionCode | |
 | Test device / emulator (serial or AVD) | |
 | Device Android version | |
+| Product test device for P5/P6 (serial/AVD, or "same as reference") | |
 | Dedicated test accounts / synthetic data | |
 
 ## Goal

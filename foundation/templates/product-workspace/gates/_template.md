@@ -7,7 +7,7 @@ commit: null                 # commit under review
 approver: null
 decided_at: null
 conditions: null
-fingerprints: {}             # paste output of: factory.py fingerprint products/<slug> --gate G<n>
+fingerprints: {}             # paste output of: .factory/bin/factory fingerprint . --gate G<n>
 history: []                  # previous decisions, appended on re-review
 ---
 # Gate G<n> — <name>
@@ -24,7 +24,7 @@ Items for this gate from `foundation/quality-gates/gates.yaml` (common + gate-sp
 |---|---|---|---|---|
 
 ## Validator output
-Summary of `factory.py check products/<slug>`.
+Summary of `.factory/bin/factory check .`.
 
 ## Self-review
 Agent's assessment, risks and open questions (`Q-`).

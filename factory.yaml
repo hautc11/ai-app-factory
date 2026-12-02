@@ -1,0 +1,73 @@
+# Factory manifest — what the factory installs into product repositories and how /factory-update syncs it.
+# Read by tools/factory/factoryctl.py. Content is always taken from a git commit of this repository
+# (HEAD by default), so every product records exactly which factory commit it was built from.
+factory:
+  name: ai-app-factory
+  version: 0.2.0          # bump on every change to a managed or seeded source (semver: major = layout change)
+  layout: 1               # product repository layout version (see docs/architecture.md)
+
+# managed: factory-owned; copied verbatim; tracked by sha256 in <product>/.factory/manifest.yaml.
+# /factory-update replaces a file only if the product copy is unchanged since install; otherwise CONFLICT.
+managed:
+  - {src: product-template/CLAUDE.md,             dest: CLAUDE.md}
+  - {src: product-template/.gitignore,            dest: .gitignore}
+  - {src: product-template/.claude/settings.json, dest: .claude/settings.json}
+  - {src: product-template/.claude/rules/,        dest: .claude/rules/}
+  - {src: product-template/.claude/skills/,       dest: .claude/skills/}
+  - {src: product-template/.claude/agents/,       dest: .claude/agents/}
+  - {src: product-template/.factory/bin/,         dest: .factory/bin/}
+  - {src: foundation/workflows/,                  dest: .factory/foundation/workflows/}
+  - {src: foundation/standards/,                  dest: .factory/foundation/standards/}
+  - {src: foundation/schemas/,                    dest: .factory/foundation/schemas/}
+  - {src: foundation/quality-gates/,              dest: .factory/foundation/quality-gates/}
+  - {src: foundation/templates/,                  dest: .factory/foundation/templates/}
+  - {src: foundation/design-system/,              dest: .factory/foundation/design-system/}
+  - {src: foundation/android-starter/,            dest: .factory/foundation/android-starter/}
+  - {src: tools/validation/,                      dest: .factory/tools/validation/}
+  - {src: tools/adb/,                             dest: .factory/tools/adb/}
+  - {src: tools/design-tokens/,                   dest: .factory/tools/design-tokens/}
+  - {src: tools/figma/,                           dest: .factory/tools/figma/}
+  - {src: tools/apk-analysis/,                    dest: .factory/tools/apk-analysis/}
+  - {src: docs/command-reference.md,              dest: .factory/docs/command-reference.md}
+  - {src: docs/mcp-setup.md,                      dest: .factory/docs/mcp-setup.md}
+
+# seeded: copied once at bootstrap with placeholders filled (<slug>, <New Product Name>, YYYY-MM-DD);
+# product-owned afterwards and never touched by /factory-update.
+seeded:
+  - {src: foundation/templates/product-workspace/, dest: ./, exclude: [README.md]}
+  - {src: product-template/README.md,              dest: README.md}
+  - {src: product-template/PRODUCT.md,             dest: PRODUCT.md}
+  - {src: product-template/.factory/product.yaml,  dest: .factory/product.yaml}
+
+# Never part of a product (matched against source paths).
+exclude:
+  - "**/.DS_Store"
+  - "**/__pycache__/**"
+  - "foundation/android-starter/verification/**"
+  - "foundation/android-starter/local.properties"
+  - "foundation/design-system/review/img/**"
+
+# Product paths no sync may ever write, whatever the mappings say (specs, design, plans, tests, code,
+# workflow history, product configuration).
+protected:
+  - 00-intake/
+  - 01-discovery/
+  - 02-spec/
+  - 03-design/
+  - 04-architecture/
+  - 05-implementation/
+  - 06-verification/
+  - 07-release/
+  - app/
+  - gates/
+  - changes/
+  - reviews/
+  - _views/
+  - status.yaml
+  - decisions.yaml
+  - questions.yaml
+  - PRODUCT.md
+  - README.md
+  - .factory/product.yaml
+  - .factory/manifest.yaml
+  - .factory/python

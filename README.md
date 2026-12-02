@@ -7,15 +7,20 @@ Each product reproduces the reference app's *intended functionality, business lo
 own **visual identity** and **original implementation**, runs **fully offline**, and needs **no
 dedicated backend**.
 
-> **Status:** foundation only — no product and no automation framework implemented yet.
+> **Status:** factory 0.2.0 — products are separate repositories. Start with [`QUICK_START.md`](QUICK_START.md).
 
 ## How it works
-- **Claude Code is the primary agent.** Always-on instructions: [`CLAUDE.md`](CLAUDE.md);
-  modular rules: [`.claude/rules/`](.claude/rules); how they apply:
-  [`rule-application.md`](foundation/standards/rule-application.md).
-- **Phase-based** with **human-approved gates**; every output is a **version-controlled artifact**.
+- **Factory vs product repositories.** This repository holds the method. Every product is its own git
+  repository created by `/factory-new` and kept current by `/factory-update`
+  ([`docs/architecture.md`](docs/architecture.md)).
+- **Claude Code is the primary agent.** Factory commands: `/factory-new`, `/factory-update`,
+  `/factory-doctor`, `/factory-feedback`. In a product: `/app-next`, `/app-status`, `/app-review`,
+  `/app-approve` and the phase skills ([`docs/command-reference.md`](docs/command-reference.md)).
+- **Phase-based** with **human-approved gates** and **independent reviewer subagents**; every output is a
+  version-controlled artifact.
 - Reference apps are observed **through ADB**; static APK analysis only **when authorized**.
-- Design in **Figma Free** via the **Figma Desktop Bridge** (`figma-console` MCP + Desktop Bridge plugin), not the official Figma MCP; tokens are versioned in the repo.
+- Design in **Figma Free** via the **Figma Desktop Bridge** (`figma-console` MCP, user-level config)
+  ([`docs/mcp-setup.md`](docs/mcp-setup.md)).
 
 ## Phases
 | Phase | Name | Gate |
@@ -36,35 +41,20 @@ Normative contracts: [`workflow.yaml`](foundation/workflows/workflow.yaml) · gu
 ## Structure
 ```
 ai-app-factory/
-├── CLAUDE.md                  Always-on agent instructions (13 principles)
-├── README.md
-├── .gitignore
-│
-├── .claude/                   ── Claude Code configuration
-│   ├── rules/                 One file per principle (evidence, spec-driven, testing, …)
-│   ├── skills/                Manually invoked phase skills /app-init … /app-release, /app-review, /app-status
-│   └── agents/                Sub-agent definitions (planned)
-│
-├── foundation/                ── Reusable method, shared by all products
-│   ├── workflows/             workflow.yaml (master workflow), phase guide, lifecycle
-│   ├── standards/             Artifacts, IDs, evidence, traceability, independence, rule map
-│   ├── schemas/               JSON Schemas for machine-readable artifacts
-│   ├── templates/             product-workspace/ — full product template
-│   ├── quality-gates/         gates.yaml — G0–G5 checklists
-│   ├── design-system/         Master Design System: tokens, themes, components, a11y, Compose mapping
-│   └── android-starter/       Starter project spec (not built yet)
-│
-├── tools/                     ── Helpers used by the agent
-│   ├── adb/                   Observe reference apps on devices
-│   ├── design-tokens/         dstokens.py — resolve/check tokens, Compose + Figma exports
-│   ├── apk-analysis/          Static analysis — authorized only
-│   ├── figma/                 Figma Desktop Bridge usage
-│   └── validation/            factory.py — structure, IDs, references, approvals
-│
-└── products/                  ── One folder per product
-    └── <slug>/                status.yaml, phase folders 00–07, gates/, changes/, app/
+├── CLAUDE.md, README.md, QUICK_START.md
+├── factory.yaml               Factory manifest: version, managed / seeded / protected product files
+├── .claude/
+│   ├── skills/                /factory-new, /factory-update, /factory-doctor, /factory-feedback
+│   └── rules/                 factory-maintenance.md (product rules are imported from product-template)
+├── product-template/          Product repo skeleton: CLAUDE.md, PRODUCT.md, .gitignore,
+│   ├── .claude/               rules (13 principles), skills (/app-*), agents (8 reviewers), settings
+│   └── .factory/              bin/ wrappers, product.yaml template
+├── foundation/                Workflows, standards, schemas, quality gates, workspace templates,
+│                              Master Design System v0.1, Android starter
+├── tools/                     factory/ (bootstrap+sync), validation/, adb/, design-tokens/, figma/, apk-analysis/
+├── docs/                      setup-guide, command-reference, architecture, mcp-setup
+└── feedback/                  FB-### items from product work
 ```
-Product workspace template: [`foundation/templates/product-workspace/`](foundation/templates/product-workspace).
 
 ## Prerequisites
 | Tool | Purpose |
@@ -79,11 +69,8 @@ Product workspace template: [`foundation/templates/product-workspace/`](foundati
 | git + SSH access to the remote | Artifact versioning |
 
 ## Getting started
-1. Open this folder in Claude Code.
-2. Ask: *"Start a new product from reference app `<package>` on device `<serial>`."*
-3. Claude copies the workspace template to `products/<slug>/`, runs P0 and prepares Gate G0 for your approval.
-
-Validate anytime:
+See [`QUICK_START.md`](QUICK_START.md) (normal operation) and [`docs/setup-guide.md`](docs/setup-guide.md)
+(one-time setup). Health check:
 ```bash
-.venv/bin/python tools/validation/factory.py check products/<slug>
+.venv/bin/python tools/factory/factoryctl.py doctor
 ```

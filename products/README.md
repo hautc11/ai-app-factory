@@ -1,6 +1,5 @@
-# Products
+# Products (moved out)
 
-One folder per product, named by the **new** product's slug (never the reference app's brand).
-Create from `foundation/templates/product-workspace/` (see its README). Start every product at Phase 0.
-
-No products yet.
+Products are no longer folders of the factory. Each product is its own git repository created with
+`/factory-new <product-name>` outside this repository — see `QUICK_START.md` and `docs/architecture.md`.
+This folder is kept only so old links resolve; do not add products here.

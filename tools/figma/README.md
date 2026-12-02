@@ -18,7 +18,7 @@ unsaved state. Capabilities tested: `foundation/design-system/figma-capabilities
 ## Usage
 - Workflow per `foundation/design-system/README.md`: create tokens as Variables, build components in a
   `Components` section, screens named `S-###/ST-###`, screenshot-validate each change.
-- Export screen PNGs to `products/<slug>/03-design/screens/` and record the Figma file URL and
+- Export screen PNGs to `<product>/03-design/screens/` and record the Figma file URL and
   node IDs per screen state in `03-design/design-map.yaml`.
 - Design ↔ code comparison (P6) also goes through the bridge (`figma_capture_screenshot`,
   `figma_export_assets`, node reads), not through the REST-based `figma-code-check` skill.

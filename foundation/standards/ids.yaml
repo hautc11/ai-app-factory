@@ -1,6 +1,6 @@
 # Stable ID registry — NORMATIVE. Used by tools/validation/factory.py.
 # Format: PREFIX-NNN (zero-padded, >= 3 digits). IDs are never reused or renumbered.
-# defined_in: artifact (relative to products/<slug>/) and list key where the ID is declared.
+# defined_in: artifact (relative to the product repository root) and list key where the ID is declared.
 version: 1
 ids:
   EV:  {name: Evidence item,              pattern: '^EV-\d{3,}$',  defined_in: {file: 01-discovery/evidence.yaml,       key: evidence}}

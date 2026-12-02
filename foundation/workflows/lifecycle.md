@@ -19,14 +19,23 @@ not_started ─▶ in_progress ─▶ in_review ─▶ approved
 | `rejected` | Gate rejected; rework in this phase | Gate record rejected |
 | `stale` | Approved, but an input or output changed since | Fingerprint mismatch with an approved CR |
 
-Only the agent moves `not_started → in_progress → complete|in_review`; only a human decision moves a
-phase to `approved` / `rejected`. `factory.py check` reports state/record mismatches.
+Agent transitions: `not_started → in_progress → complete|in_review`, `approved → stale` (`/app-review
+invalidate`, after an approved CR) and `rejected|stale → in_progress` (rework). Only a human decision moves a
+phase to `approved` / `rejected`, recorded with `factory.py approve` (`/app-approve`). `factory.py check`
+reports state/record mismatches.
+
+Gates covering two phases (G1: P1+P2, G4: P5+P6): approval sets both `approved`; rejection sets only the
+gated phase (P2, P6) `rejected` — the non-gated phase stays `complete` unless the human reopens it (`DEC`).
+Before a gate is prepared, every reviewed skill of the covered phases needs a latest review record that is
+not `fail` (`reviews/`, `REVIEW` check).
 
 ## Approval records
 - The approval record is the frontmatter of `gates/G<n>.md` (`foundation/schemas/gate-record.schema.json`):
   `status`, `approver`, `decided_at`, `commit`, `conditions`, `fingerprints`, `history`.
 - `fingerprints` = SHA-256 and version of every output **and input** of the covered phases, produced by
-  `factory.py fingerprint products/<slug> --gate G<n>` when the gate is prepared.
+  `factory.py fingerprint <product> --gate G<n>` when the gate is prepared (`.factory/bin/factory fingerprint . --gate G<n>`
+  in a product repository). The record is committed after the outputs it fingerprints: outputs → `ready for G<n>`
+  commit (its SHA is `commit`) → gate record commit.
 - Re-review: move the previous decision into `history`, refresh fingerprints, set `status: pending`.
 
 ## Versioning

@@ -15,7 +15,7 @@ tools/adb/devicectl <command> --help    # options of one command
 | Right application | `--package` is validated (name format + `pm path`). Input actions (`tap`, `swipe`, `text`, `back`) are **refused unless the package is in the foreground** (override: `--allow-any-foreground`). `launch --activity` must belong to the package. |
 | Target lock | `--target file.json` (or env `DEVICEKIT_TARGET`) with `{"serial": …, "package": …}`; any other device/package is refused before adb runs. |
 | Session binding | A session directory remembers its serial and package; reusing it for another device/app is refused. |
-| Risky operations | `clear-data`, `uninstall`, `pull-apk` need `--confirm <op>:<serial>:<package>`, passed **only after a human approved that exact action**. `pull-apk` also needs `--authorization products/<slug>/00-intake/authorization.md` with "APK extraction from device" = yes, and a git-ignored `--dest`. |
+| Risky operations | `clear-data`, `uninstall`, `pull-apk` need `--confirm <op>:<serial>:<package>`, passed **only after a human approved that exact action**. `pull-apk` also needs `--authorization <product>/00-intake/authorization.md` with "APK extraction from device" = yes, and a git-ignored `--dest`. |
 | No security bypass | No root, `su`, `run-as`, backup extraction, or permission changes. Secure screens (FLAG_SECURE) are reported as errors, not circumvented. |
 | No shell injection | `subprocess` argument arrays with `shell=False`; every device-side argument is `shlex.quote`d (adb joins shell arguments into one remote command string). |
 | Bounded execution | Every adb call has a timeout (`--timeout`, default 15 s; screenshots/dumps 30 s, pull 180 s). Stabilization is bounded by `--stable-timeout`. |
@@ -45,7 +45,7 @@ Element selectors: `--id` accepts `pkg:id/name` or bare `name`; matching is exac
 
 ## Sessions, action log and evidence
 Default session: `tools/adb/out/sessions/<serial>_<YYYYMMDD>/` (git-ignored). For product work pass
-`--session products/<slug>/reference-app/raw/<session-name>` (git-ignored by the repo rules).
+`--session <product>/reference-app/raw/<session-name>` (git-ignored by the repo rules).
 
 ```
 <session>/

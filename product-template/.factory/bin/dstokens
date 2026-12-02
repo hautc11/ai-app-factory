@@ -1,0 +1,4 @@
+#!/bin/sh
+# Factory-managed wrapper → .factory/tools/design-tokens/dstokens.py (interpreter: .factory/bin/_py)
+D="$(cd "$(dirname "$0")" && pwd)"
+exec "$D/_py" "$D/../tools/design-tokens/dstokens.py" "$@"
